@@ -67,6 +67,12 @@ WORDS = {
     "watch_app": ("watch a local export folder for an app", "vigiar a pasta local de saída de um app"),
     "stop_app": ("stop watching this app folder", "parar de vigiar a pasta deste app"),
     "notes_app": ("export the latest review once", "exportar a última revisão uma vez"),
+    "bad_hotkey": ("Use a hotkey like ctrl+alt+g.", "Use um atalho como ctrl+alt+g."),
+    "config_read_failed": ("Could not read config.json. Settings were preserved.",
+                           "Não foi possível ler config.json. As configurações foram mantidas."),
+    "bad_character": ("Unsupported character U+{0:04X}.", "Caractere incompatível U+{0:04X}."),
+    "names_taken": ("Choose a different project name.", "Escolha outro nome para o projeto."),
+    "review_busy": ("Finish the current review first.", "Termine a revisão atual primeiro."),
     "bad_folder": ("Choose a local folder using its full path, without links.",
                    "Escolha uma pasta local com caminho completo, sem links."),
     "stable": ("File stable", "Arquivo estável"),
@@ -162,6 +168,7 @@ WORDS = {
     "c_focus": ("quiet mode", "modo quieto"), "c_language": ("mudar para português", "switch to English"),
 }
 WEB = {
+    "saving": ("Saving notes...", "Salvando notas..."),
     "title": ("Review", "Modo Visão"), "intro": ("Watch your cut and say out loud what to change. GRIN writes each "
               "note with the right time.", "Assista ao corte e fale em voz alta o que mudar. O GRIN anota tudo com o "
               "tempo certo."),

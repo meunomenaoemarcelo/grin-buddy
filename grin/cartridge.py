@@ -5,9 +5,11 @@ from pathlib import Path
 import re
 import subprocess
 import sys
+import time
 from uuid import uuid4
 
-from grin import store
+from grin import safety, store
+from grin.i18n import t
 
 KINDS = {".prproj": "Premiere", ".drp": "Resolve", ".aep": "After Effects", ".fcpbundle": "Final Cut",
          ".kdenlive": "Kdenlive", ".blend": "Blender", ".veg": "Vegas"}
@@ -19,10 +21,18 @@ def check(ok, why="This .grin file is not valid"):
         raise ValueError(why)
 
 
+def check_text(value, limit):
+    check(isinstance(value, str) and len(value) <= limit)
+    if not safety.no_controls(value):
+        bad = next(c for c in value if not safety.no_controls(c))
+        raise ValueError(t("bad_character", ord(bad)))
+
+
 def local(value):
     """A local absolute path. Network paths are refused before touching the disk."""
-    check(isinstance(value, str) and 1 < len(value) <= 4096 and value.isprintable(), "Invalid path")
-    check(not value.startswith(("\\\\", "//")), "Network paths are not supported")
+    check_text(value, 4096)
+    check(len(value) > 1, "Invalid path")
+    check(not safety.network_path(value), "Network paths are not supported")
     path = Path(value)
     check(path.is_absolute(), "Use a full path")
     return path
@@ -30,17 +40,20 @@ def local(value):
 
 def validate(d):
     check(d.get("grin") == 1 and isinstance(d.get("id"), str) and re.fullmatch(r"[a-f0-9]{32}", d["id"]))
-    check(isinstance(d.get("name"), str) and d["name"].strip() and len(d["name"]) <= 120 and d["name"].isprintable())
+    check_text(d.get("name"), 120)
+    check(d["name"].strip())
     root = local(d.get("folder"))
     check(isinstance(d.get("projects"), list) and len(d["projects"]) <= 200)
     for p in d["projects"]:
         p = local(p)
         check(p.suffix.lower() in KINDS and p.is_relative_to(root) and ".." not in p.parts)
     for key in ("stopped", "next"):
-        check(isinstance(d.get(key), str) and len(d[key]) <= 500)
+        check_text(d.get(key), 500)
     check(isinstance(d.get("decisions"), list) and len(d["decisions"]) <= 500)
-    check(all(isinstance(x, dict) and isinstance(x.get("text"), str) and isinstance(x.get("when"), str)
-              for x in d["decisions"]))
+    for decision in d["decisions"]:
+        check(isinstance(decision, dict))
+        check_text(decision.get("text"), 500)
+        check_text(decision.get("when"), 40)
     return d
 
 
@@ -85,7 +98,10 @@ def create(path):
                       created=datetime.now().astimezone().isoformat(timespec="seconds")))
     base = re.sub(r'[<>:"/\\|?*\x00-\x1f]', "", d["name"])[:60].strip(" .") or "Project"
     names = [base + ".grin"] + [f"{base} {n}.grin" for n in range(2, 100)]
-    file = next(library() / n for n in names if not (library() / n).exists())
+    folder = library()
+    file = next((folder / n for n in names if not (folder / n).exists()), None)
+    if file is None:
+        raise ValueError(t("names_taken"))
     store.write(file, d)
     return file
 
@@ -96,7 +112,14 @@ def insert(file):
 
 
 def eject():
-    (store.home() / "active.json").unlink(missing_ok=True)
+    active_file = store.home() / "active.json"
+    for attempt in range(8):
+        try:
+            return active_file.unlink(missing_ok=True)
+        except PermissionError:
+            if attempt == 7:
+                raise
+            time.sleep(0.03)
 
 
 def active():
@@ -133,7 +156,15 @@ def current_project(d):
         found += [p for p in discover(Path(d["folder"])) if p not in found]
     except OSError:
         pass
-    return max(found, key=lambda p: p.stat().st_mtime, default=None)
+    newest, modified = None, float("-inf")
+    for path in found:
+        try:
+            stamp = path.stat().st_mtime
+        except OSError:
+            continue
+        if stamp > modified:
+            newest, modified = path, stamp
+    return newest
 
 
 def open_path(path):

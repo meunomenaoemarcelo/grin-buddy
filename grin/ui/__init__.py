@@ -3,6 +3,7 @@
 The window is one class made of four parts, each in its own file:
 rows.py (what to show), actions.py (what clicks do), mouse.py and drawing.py. Colors live in theme.py.
 """
+import logging
 from queue import Empty, SimpleQueue
 import threading
 import time
@@ -87,6 +88,14 @@ class Window(Rows, Actions, Mouse, Drawing):
 
     def timer(self):
         try:
+            self.poll()
+        except Exception:
+            logging.exception("GRIN window refresh failed")
+        finally:
+            self.root.after(800, self.timer)
+
+    def poll(self):
+        try:
             while True:
                 if self.events.get_nowait() == "hotkey_taken":
                     key = self.hotkey
@@ -104,7 +113,6 @@ class Window(Rows, Actions, Mouse, Drawing):
         except Empty:
             pass
         self.refresh()
-        self.root.after(800, self.timer)
 
     def show(self):
         self.small = False

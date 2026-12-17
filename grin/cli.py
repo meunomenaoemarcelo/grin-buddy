@@ -56,7 +56,7 @@ def parser():
 
 
 def setting(key, value):
-    from grin import store
+    from grin import i18n, store, watch, windows
     default = store.DEFAULTS.get(key)
     if default is None:
         raise ValueError("Settings: " + ", ".join(store.DEFAULTS))
@@ -66,6 +66,10 @@ def setting(key, value):
         value = value.lower() in ("on", "true")
     elif isinstance(default, list):
         value = [v for v in value.split("|") if v]
+    if key == "hotkey":
+        windows.parse_hotkey(value)
+    if key == "export_folders" and not all(map(watch.local_folder, value)):
+        raise ValueError(i18n.t("bad_folder"))
     store.configure(**{key: value})
 
 
@@ -165,7 +169,8 @@ def cmd_review(a):
 def cmd_load(a):
     from pathlib import Path
     from grin import cartridge
-    cartridge.insert(cartridge.create(Path(a.path).resolve()))
+    path = cartridge.local(str(Path(a.path).absolute()))
+    cartridge.insert(cartridge.create(path.resolve()))
 
 
 def cmd_note(a):

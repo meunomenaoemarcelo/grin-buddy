@@ -2,7 +2,7 @@
 import json
 import sys
 
-from grin import __version__, asks, progress, review, state
+from grin import __version__, asks, progress, review, state, store
 
 VERSIONS = ("2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05")
 TEXT = dict(type="string")
@@ -42,8 +42,11 @@ def call(name, a):
                           source="agent")
         return f"Shown: {d['name']} ({d['state']})"
     if name == "grin_ask":
+        wait = a.get("wait_seconds", 0)
+        if not store.finite(wait) or not 0 <= wait <= 50:
+            raise ValueError("wait_seconds must be between 0 and 50")
         id = asks.ask(a["question"], a.get("options") or ["yes", "no"], a.get("detail", ""))
-        answer = asks.wait(id, min(50, max(0, float(a.get("wait_seconds", 0)))))
+        answer = asks.wait(id, wait)
         return f"Answer: {answer}" if answer is not None else f"No answer yet. Question id: {id}"
     if name == "grin_answer":
         answer = asks.get(a["id"]).get("answer")
@@ -55,7 +58,16 @@ def handle(message):
     """Returns the reply, or None for notifications."""
     if not isinstance(message, dict) or "id" not in message or "method" not in message:
         return None
-    method, params = message["method"], message.get("params") or {}
+    try:
+        return _handle(message)
+    except Exception:
+        return dict(jsonrpc="2.0", id=message["id"], error=dict(code=-32603, message="Internal error"))
+
+
+def _handle(message):
+    method, params = message["method"], message.get("params", {})
+    if not isinstance(params, dict) or (method == "tools/call" and not isinstance(params.get("arguments", {}), dict)):
+        return dict(jsonrpc="2.0", id=message["id"], error=dict(code=-32602, message="Invalid params"))
     if method == "initialize":
         asked = params.get("protocolVersion")
         result = dict(protocolVersion=asked if asked in VERSIONS else VERSIONS[0], capabilities=dict(tools={}),
@@ -78,13 +90,15 @@ def handle(message):
 
 def main():
     sys.stdin.reconfigure(encoding="utf-8")
-    sys.stdout.reconfigure(encoding="utf-8", newline="\n")
+    sys.stdout.reconfigure(encoding="utf-8", errors="backslashreplace", newline="\n")
     for line in sys.stdin:
         if not line.strip():
             continue
         try:
             reply = handle(json.loads(line))
-        except ValueError:
-            reply = dict(jsonrpc="2.0", id=None, error=dict(code=-32700, message="Parse error"))
-        if reply is not None:
-            print(json.dumps(reply, ensure_ascii=False), flush=True)
+            if reply is None:
+                continue
+            output = json.dumps(reply, ensure_ascii=False, allow_nan=False)
+        except (ValueError, RecursionError):
+            output = json.dumps(dict(jsonrpc="2.0", id=None, error=dict(code=-32700, message="Parse error")))
+        print(output, flush=True)

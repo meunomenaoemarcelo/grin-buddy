@@ -83,7 +83,20 @@ async function begin(withVoice) {
   $('stop').hidden = $('write').hidden = $('live').hidden = false
   video.play().catch(() => {})
 }
+let pendingStop = null
+async function submitStop() {
+  $('stop').hidden = true
+  try {
+    const status = await api('/stop', pendingStop)
+    pendingStop = null
+    show(status)
+  } catch (e) {
+    $('stop').hidden = false
+    fail(e)
+  }
+}
 async function end() {
+  if (pendingStop) return submitStop()
   const now = run
   if (!now) return
   sample()
@@ -97,10 +110,9 @@ async function end() {
     now.audio.close()
   }
   await now.sending
-  try {
-    show(await api('/stop', { track: now.track, typed: now.typed, fps: measured, width: video.videoWidth || null,
-      height: video.videoHeight || null, duration: Number.isFinite(video.duration) ? video.duration : null }))
-  } catch (e) { fail(e) }
+  pendingStop = { track: now.track, typed: now.typed, fps: measured, width: video.videoWidth || null,
+    height: video.videoHeight || null, duration: Number.isFinite(video.duration) ? video.duration : null }
+  await submitStop()
 }
 
 function drawNotes() {
@@ -119,7 +131,7 @@ function drawNotes() {
   if (!notes.length) $('notes').append(Object.assign(document.createElement('li'), { textContent: text.none }))
 }
 function show(s) {
-  const busy = s.state === 'transcribing', editable = s.state === 'edit' || s.state === 'saved'
+  const busy = ['transcribing', 'saving'].includes(s.state), editable = s.state === 'edit' || s.state === 'saved'
   $('result').hidden = !busy && !editable
   $('record').hidden = $('typed').hidden = busy || editable
   $('wait').hidden = !busy
@@ -127,8 +139,8 @@ function show(s) {
   $('saved').hidden = s.state !== 'saved'
   $('notes').hidden = busy
   if (busy) {
-    $('heading').textContent = text.transcribing
-    $('wait').textContent = text.first_time
+    $('heading').textContent = text[s.state]
+    $('wait').textContent = s.state === 'saving' ? '' : text.first_time
     setTimeout(() => api('/status').then(show).catch(fail), 1000)
   }
   if (editable) {
@@ -173,7 +185,7 @@ document.addEventListener('keydown', e => {
   else if (e.key === 'ArrowRight') video.currentTime += 5
   else if (e.key.toLowerCase() === 'n' && run) { e.preventDefault(); $('note').focus() }
 })
-addEventListener('beforeunload', e => { if (run) e.preventDefault() })
+addEventListener('beforeunload', e => { if (run || pendingStop) e.preventDefault() })
 
 ;(async () => {
   text = await api('/text')

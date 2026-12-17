@@ -3,6 +3,7 @@ import tkinter as tk
 
 from grin import store
 from grin.i18n import t
+from grin.ui.actions import close_server
 from grin.ui.theme import BG, TEXT, SOFT, LINE, FIELD, ACTIVE, HOVER, GREEN, AMBER, RED, COLS, TABS, PAGE, COMMANDS, LOW_DISK  # noqa: F401
 
 
@@ -55,4 +56,6 @@ class Mouse:
         self.stop.set()
         if self.live:
             self.drop.close()
+        if self.server:
+            close_server(self.server)
         self.root.destroy()

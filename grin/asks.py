@@ -3,25 +3,35 @@ import time
 from uuid import uuid4
 
 from grin import store
+from grin.safety import plain
 
 
 def ask(question, options=("yes", "no"), detail="", source="agent"):
-    question, detail = str(question).strip()[:300], str(detail).strip()[:600]
-    options = [str(o).strip()[:24] for o in options]
+    question, detail = plain(question, 300), plain(detail, 600)
+    options = [plain(o, 24) for o in options]
     if not question or not 1 <= len(options) <= 4 or not all(options) or len(set(options)) != len(options):
         raise ValueError("A question needs a text and 1 to 4 different options")
     id = uuid4().hex[:12]
     store.write(store.folder("asks") / f"{id}.json",
-                dict(id=id, question=question, detail=detail, options=options, source=str(source)[:40],
+                dict(id=id, question=question, detail=detail, options=options, source=plain(source, 40),
                      created=time.time(), answer=None))
     return id
 
 
 def _load(path):
     d = store.read(path)
-    ok = (isinstance(d.get("question"), str) and isinstance(d.get("options"), list) and 1 <= len(d["options"]) <= 4
-          and all(isinstance(o, str) for o in d["options"]) and isinstance(d.get("created"), (int, float)))
-    return dict(d, id=path.stem) if ok else None
+    options, answer = d.get("options"), d.get("answer")
+    if not isinstance(d.get("question"), str) or not store.finite(d.get("created")):
+        return None
+    if not isinstance(options, list) or not 1 <= len(options) <= 4 or not all(isinstance(o, str) for o in options):
+        return None
+    if answer is not None and (answer not in options or not store.finite(d.get("answered"))):
+        return None
+    cleaned = [plain(o, 24) for o in options]
+    if not all(cleaned) or len(set(cleaned)) != len(options):
+        return None
+    return dict(d, id=path.stem, question=plain(d["question"], 300), detail=plain(d.get("detail", ""), 600),
+                source=plain(d.get("source", ""), 40), options=cleaned, answer=plain(answer, 24) if answer else None)
 
 
 def pending():

@@ -1,8 +1,11 @@
 """Where GRIN keeps its files, and safe JSON reads and writes."""
 from contextlib import contextmanager
+import errno
 import json
+import math
 import os
 from pathlib import Path
+import stat
 import sys
 import tempfile
 import time
@@ -26,14 +29,36 @@ def folder(name):
     return path
 
 
+def finite(value):
+    """JSON number representable as a finite float, including large integers."""
+    try:
+        return type(value) in (int, float) and math.isfinite(value)
+    except OverflowError:
+        return False
+
+
+def _read_object(path, limit=1024 * 1024):
+    """Bound the read on the same descriptor that passed the regular-file check."""
+    flags = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0) | getattr(os, "O_BINARY", 0)
+    if not stat.S_ISREG(os.lstat(path).st_mode):
+        raise ValueError
+    with os.fdopen(os.open(path, flags), "rb") as stream:
+        info = os.fstat(stream.fileno())
+        if not stat.S_ISREG(info.st_mode) or info.st_size > limit:
+            raise ValueError
+        raw = stream.read(limit + 1)
+    if len(raw) > limit:
+        raise ValueError
+    data = json.loads(raw.decode("utf-8-sig"))
+    if not isinstance(data, dict):
+        raise ValueError
+    return data
+
+
 def read(path, limit=1024 * 1024):
     """A JSON object, or {} when the file is missing, huge, broken or something else."""
     try:
-        path = Path(path)
-        if path.stat().st_size > limit:
-            return {}
-        data = json.loads(path.read_text("utf-8-sig"))
-        return data if isinstance(data, dict) else {}
+        return _read_object(path, limit)
     except (OSError, ValueError, RecursionError):
         return {}
 
@@ -57,8 +82,6 @@ def write_text(path, text):
     finally:
         Path(tmp).unlink(missing_ok=True)
 
-
-import errno
 
 # What the OS says when someone else holds the lock: msvcrt gives EACCES or EDEADLOCK, flock gives EAGAIN.
 CONTENDED = {errno.EACCES, errno.EAGAIN, errno.EWOULDBLOCK, getattr(errno, "EDEADLOCK", errno.EDEADLK), errno.EDEADLK}
@@ -145,7 +168,13 @@ def update_config(change):
     """change(current settings) returns the settings to save. Runs inside the lock, so nothing is lost."""
     path = home() / "config.json"
     with locked(path):
-        saved = read(path)
+        try:
+            saved = _read_object(path)
+        except FileNotFoundError:
+            saved = {}
+        except (OSError, ValueError, RecursionError) as exc:
+            from grin.i18n import t
+            raise ValueError(t("config_read_failed")) from exc
         changes = change({k: saved[k] if type(saved.get(k)) is type(v) else v for k, v in DEFAULTS.items()})
         unknown = changes.keys() - DEFAULTS.keys()
         if unknown:
