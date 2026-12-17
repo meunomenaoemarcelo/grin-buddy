@@ -13,7 +13,7 @@ GRIN is a small frog that sits in the corner of your screen. It does four things
 
 - **Watches your exports.** It shows progress and tells you when a video is done or failed.
 - **Remembers your projects.** Drop a project folder on the frog and it becomes a *cartridge*. When you eject it, GRIN asks where you stopped. Next time, it tells you.
-- **Turns your voice into markers.** Watch a cut, say "this shot is too long", and get a marker at that moment in Premiere or Resolve.
+- **Turns your voice into markers.** Watch a cut, say "this shot is too long", and export timed notes as EDL, XML or CSV.
 - **Gives your AI agent a place to talk to you.** Claude Code, Codex or any other agent can show what it is doing, ask before it goes on, and read your review notes.
 
 It runs on your computer. There is no account, no telemetry and no API key.
@@ -48,9 +48,9 @@ This is version 0.1. I would rather tell you what is missing than let you find o
 | Windows 11 | Developed and tested here |
 | macOS, Linux | Written to work there, but nobody has tried it yet. No hotkey, file drop or notifications |
 | ffmpeg, Blender and scripts, through `grin run` | Progress in % |
-| DaVinci Resolve, free or Studio | Progress in %, from a script you start inside Resolve. Tested against a simulated Resolve, not yet in a real render |
+| DaVinci Resolve render progress | GRIN Watch Renders reported 40% and completion with a simulated queue in Resolve 21.1.1’s Lua interpreter. A real render is still untested |
 | Premiere, Media Encoder and any other editor | "Exporting" and "done", by watching your export folder. No %, because they do not publish it |
-| Markers in Resolve | By script, or by EDL. Not yet tried inside Resolve |
+| Markers in Resolve | EDL export tested at 24 fps. GRIN Import Markers skipped duplicates on a simulated timeline. Both import methods still need testing inside Resolve |
 | Markers in Premiere | By XML, which opens as a new sequence. Not yet tried inside Premiere |
 
 If you try something from this table that says "not yet", please [open an issue](https://github.com/meunomenaoemarcelo/grin-buddy/issues) and say how it went.
@@ -73,7 +73,7 @@ grin run --name "Title render" -- blender -b title.blend -s 1 -e 240 -a
 | File | For |
 |---|---|
 | `markers-premiere.xml` | Premiere: *File > Import* |
-| `markers-resolve.edl` | Resolve: *Timeline > Import > Timeline Markers from EDL*, or the *GRIN Import Markers* script |
+| `markers-resolve.edl` | Resolve: *Timeline > Import > Timeline Markers from EDL*. Alternatively, *GRIN Import Markers* reads the latest saved review directly |
 | `markers.csv` | Spreadsheets and other editors |
 | `notes.md`, `review.json`, `frames/` | You and your AI agent |
 

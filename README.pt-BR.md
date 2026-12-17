@@ -13,7 +13,7 @@ O GRIN é um sapinho que fica no canto da tela. Ele faz quatro coisas:
 
 - **Vigia os seus exports.** Mostra o andamento e avisa quando o vídeo acaba ou dá erro.
 - **Lembra dos seus projetos.** Solte a pasta do projeto no sapo e ela vira um *cartucho*. Quando você ejeta, ele pergunta onde você parou. Na próxima vez, ele te conta.
-- **Transforma a sua fala em marcador.** Assista ao corte, diga "esse plano tá longo" e receba um marcador naquele ponto do Premiere ou do Resolve.
+- **Transforma a sua fala em marcador.** Assista ao corte, diga "esse plano tá longo" e exporte as notas com os tempos em EDL, XML ou CSV.
 - **Dá à sua IA um lugar para falar com você.** Claude Code, Codex ou outro agente pode mostrar o que está fazendo, perguntar antes de continuar e ler as suas notas.
 
 Ele roda no seu computador. Não tem conta, telemetria nem chave de API.
@@ -48,9 +48,9 @@ Esta é a versão 0.1. Prefiro dizer o que falta a deixar você descobrir.
 | Windows 11 | Feito e testado aqui |
 | macOS e Linux | Escrito para funcionar lá, mas ninguém testou ainda. Sem atalho, arrastar ou notificação |
 | ffmpeg, Blender e scripts, com `grin run` | Andamento em % |
-| DaVinci Resolve, grátis ou Studio | Andamento em %, por um script que você liga dentro do Resolve. Testado com um Resolve simulado, ainda não em um render real |
+| Andamento do render no DaVinci Resolve | O GRIN Watch Renders indicou 40% e conclusão numa fila simulada no interpretador Lua do Resolve 21.1.1. Falta testar um render real |
 | Premiere, Media Encoder e outros editores | "Exportando" e "pronto", vigiando a pasta de exports. Sem %, porque eles não informam |
-| Marcadores no Resolve | Por script ou por EDL. Ainda não testado dentro do Resolve |
+| Marcadores no Resolve | Exportação EDL testada a 24 fps. O GRIN Import Markers evitou duplicatas numa timeline simulada. Falta testar as duas formas de importação dentro do Resolve |
 | Marcadores no Premiere | Por XML, que abre como uma sequência nova. Ainda não testado dentro do Premiere |
 
 Se você testar algo da tabela que diz "ainda não", [abra uma issue](https://github.com/meunomenaoemarcelo/grin-buddy/issues) e conte como foi.
@@ -73,7 +73,7 @@ grin run --name "Render do título" -- blender -b titulo.blend -s 1 -e 240 -a
 | Arquivo | Para |
 |---|---|
 | `markers-premiere.xml` | Premiere: *Arquivo > Importar* |
-| `markers-resolve.edl` | Resolve: *Timeline > Import > Timeline Markers from EDL*, ou o script *GRIN Import Markers* |
+| `markers-resolve.edl` | Resolve: *Timeline > Import > Timeline Markers from EDL*. Outra opção é o *GRIN Import Markers*, que lê diretamente a última revisão salva |
 | `markers.csv` | Planilhas e outros editores |
 | `notes.md`, `review.json`, `frames/` | Você e a sua IA |
 
