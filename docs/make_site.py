@@ -100,7 +100,7 @@ def page(d):
 <section id="install"><h2>{d['install']}</h2>
 <p>{d['exe']}</p>
 <p>{d['need']}</p>
-<pre class="code">pip install "grin-buddy[voice] @ {R}/archive/refs/tags/v0.1.2.zip"
+<pre class="code">pip install "grin-buddy[voice] @ {R}/archive/refs/tags/v0.2.0.zip"
 grin</pre>
 <p class="soft">{d['voice']}</p></section>
 <section><h2>{d['connect']}</h2>
