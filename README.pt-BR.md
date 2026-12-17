@@ -55,6 +55,30 @@ Esta é a versão 0.1. Prefiro dizer o que falta a deixar você descobrir.
 
 Se você testar algo da tabela que diz "ainda não", [abra uma issue](https://github.com/meunomenaoemarcelo/grin-buddy/issues) e conte como foi.
 
+## Adaptadores opcionais no branch `adaptativo`
+
+Na pasta deste branch, use `python -m grin`. O pacote da versão 0.1.2 publicada não contém este MVP.
+
+| Ensaio no Windows | Resultado |
+|---|---|
+| Audacity 3.7.9 | Importação e reexportação de dois pontos em 1,250 s e 3,750 s com acentos |
+| HandBrakeCLI 1.11.2 | Vídeo de 8 s, duas passagens, erro de entrada e cancelamento por Ctrl+C |
+| Blender 5.2.3 LTS | Eventos em segundo plano para quadro, animação (1, 3 e 5) e Ctrl+C. Nenhum evento após desativar |
+
+No sapo, abra `/apps`. Procure aplicativos ou escolha à mão, marque as funções desejadas e clique em **Ativar selecionados**. Use **Desativar** na mesma tela para interromper os avisos. Os trabalhos em andamento continuam no programa. A busca consulta nomes locais, pastas convencionais e PATH. `python -m grin apps` só lista pistas, sem guardar o inventário nem executar programas.
+
+- **Audacity** — Salve uma revisão nova. Em *File > Import > Labels*, abra `labels-audacity.txt` com o áudio alinhado ao início do vídeo. Não precisa de mod-script-pipe.
+- **HandBrakeCLI** — Instale a CLI separadamente e informe o caminho completo se estiver fora do PATH. Confira entrada, opções e saída nova antes de executar. O GRIN pede JSON e estima o percentual dando o mesmo peso a cada passagem. A fila gráfica não é monitorada.
+- **Blender** — O script opcional `grin/blender_bridge.py` lê eventos de render e grava o progresso local sem nomes de cenas. Carregue-o com `-P` só na sessão desejada. Para remover, reinicie sem `-P`. Use uma saída nova e evite combinar a ponte com `grin run` para o mesmo render.
+
+Exemplos em PowerShell, com os executáveis no PATH e arquivos de entrada próprios.
+
+```powershell
+python -m grin run -- HandBrakeCLI -i input.mp4 -o new.mp4 -e x264 -b 700 --multi-pass
+$bridge = python -m grin apps --blender
+blender -b scene.blend -P "$bridge" -o "//new-render/frame_####" -f 1
+```
+
 ## Usar
 
 **O sapo.** `Win+Shift+G` chama o GRIN. Digite `/` para ver os comandos. Arraste para onde quiser. Para trocar o atalho, use `grin set hotkey ctrl+alt+g` e abra o GRIN de novo.
@@ -72,7 +96,7 @@ grin run --name "Render do título" -- blender -b titulo.blend -s 1 -e 240 -a
 
 | Arquivo | Para |
 |---|---|
-| `markers-premiere.xml` | Premiere: *Arquivo > Importar* |
+| `markers-premiere.xml` | Inclui o caminho local do vídeo. Confira antes de compartilhar. Premiere: *Arquivo > Importar* |
 | `markers-resolve.edl` | No Media Pool, clique com o botão direito na timeline e escolha *Timelines > Import > Timeline Markers from EDL* |
 | `markers.csv` | Planilhas e outros editores |
 | `notes.md`, `review.json`, `frames/` | Você e a sua IA |

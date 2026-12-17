@@ -55,6 +55,30 @@ This is version 0.1. I would rather tell you what is missing than let you find o
 
 If you try something from this table that says "not yet", please [open an issue](https://github.com/meunomenaoemarcelo/grin-buddy/issues) and say how it went.
 
+## Optional adapters on the `adaptativo` branch
+
+Run `python -m grin` from this checkout. The published 0.1.2 release predates these features.
+
+| Windows test | Result |
+|---|---|
+| Audacity 3.7.9 | Imported and re-exported two point labels at 1.250 s and 3.750 s with accented text |
+| HandBrakeCLI 1.11.2 | Eight-second video, two passes, missing input and Ctrl+C cancellation |
+| Blender 5.2.3 LTS | Background events for a still, animation (1, 3 and 5) and Ctrl+C. No events after disabling |
+
+Open `/apps` on the frog. Find apps or choose manually, check the features you want and click **Enable selected**. Use **Disable** there to stop reporting. Jobs already running continue in the host. Discovery checks local app names, standard folders and PATH. `python -m grin apps` lists hints without saving an inventory or starting programs.
+
+- **Audacity** — Save a new review. Open `labels-audacity.txt` via *File > Import > Labels* with audio aligned to the start of the video. No mod-script-pipe required.
+- **HandBrakeCLI** — Install the CLI separately and supply its full path if outside PATH. Check the input, settings and new destination before running. GRIN requests JSON and weights each pass equally to estimate progress. The GUI queue is outside its scope.
+- **Blender** — The optional `grin/blender_bridge.py` script reads render events and writes local progress without scene names. Load it with `-P` for one session. Restart without `-P` to remove it. Choose a new output and avoid combining the bridge with `grin run` for the same render.
+
+PowerShell examples assume executables on PATH and your own input files.
+
+```powershell
+python -m grin run -- HandBrakeCLI -i input.mp4 -o new.mp4 -e x264 -b 700 --multi-pass
+$bridge = python -m grin apps --blender
+blender -b scene.blend -P "$bridge" -o "//new-render/frame_####" -f 1
+```
+
 ## Use it
 
 **The frog.** Press `Win+Shift+G` to call it. Type `/` to see every command. Drag it anywhere. Change the hotkey with `grin set hotkey ctrl+alt+g` and restart it.
@@ -72,7 +96,7 @@ grin run --name "Title render" -- blender -b title.blend -s 1 -e 240 -a
 
 | File | For |
 |---|---|
-| `markers-premiere.xml` | Premiere: *File > Import* |
+| `markers-premiere.xml` | Includes the local video path. Check before sharing. Premiere: *File > Import* |
 | `markers-resolve.edl` | In the Media Pool, right-click the timeline and choose *Timelines > Import > Timeline Markers from EDL* |
 | `markers.csv` | Spreadsheets and other editors |
 | `notes.md`, `review.json`, `frames/` | You and your AI agent |
