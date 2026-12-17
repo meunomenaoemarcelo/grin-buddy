@@ -1,5 +1,23 @@
 [
   {
+    "tag": "v0.2.2",
+    "title": "GRIN 0.2.2",
+    "date": "2026-12-17T22:57:32Z",
+    "windows": true,
+    "en": [
+      "Security fixes from a full audit (35 issues): crafted .grin cartridges can no longer reach network shares, and GRIN never runs a program planted in the current folder.",
+      "Safer AI agents: agent text is cleaned before other agents read it, forged answers are rejected and bad MCP input no longer crashes the server.",
+      "Review fixes: markers no longer drift at unusual frame rates, a failed save cannot freeze a review, and Premiere XML and Resolve EDL files stay valid.",
+      "Verified downloads: each Windows release now has SHA256SUMS and a GitHub build attestation."
+    ],
+    "pt": [
+      "Correções de segurança de uma auditoria completa (35 problemas): cartuchos .grin forjados não acessam mais pastas de rede, e o GRIN nunca roda um programa plantado na pasta atual.",
+      "IAs mais seguras: o texto dos agentes é limpo antes de outros lerem, respostas forjadas são recusadas e entrada ruim no MCP não derruba mais o servidor.",
+      "Revisão corrigida: marcadores não se atrasam com FPS incomum, uma falha ao salvar não trava mais a revisão, e o XML do Premiere e o EDL do Resolve saem sempre válidos.",
+      "Downloads verificáveis: cada release do Windows agora tem SHA256SUMS e atestado de build do GitHub."
+    ]
+  },
+  {
     "tag": "v0.2.1",
     "title": "GRIN 0.2.1",
     "date": "2026-12-17T20:38:47Z",

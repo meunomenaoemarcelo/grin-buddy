@@ -67,7 +67,7 @@ footer{border-top:1px solid var(--line);padding-top:24px;color:var(--soft);font-
 <section id="install"><h2>Install</h2>
 <p><b>Windows, without Python:</b> download <code>GRIN-windows.zip</code> from the <a href="https://github.com/meunomenaoemarcelo/grin-buddy/releases/latest">latest release</a>, unzip it and open <code>grin.exe</code>. Voice notes are included.</p>
 <p><b>Python installation:</b> with <a href="https://www.python.org/downloads/">Python 3.10 or newer</a>, run these commands in a terminal:</p>
-<pre class="code">pip install "grin-buddy[voice] @ https://github.com/meunomenaoemarcelo/grin-buddy/archive/refs/tags/v0.2.1.zip"
+<pre class="code">pip install "grin-buddy[voice] @ https://github.com/meunomenaoemarcelo/grin-buddy/archive/refs/tags/v0.2.2.zip"
 grin</pre>
 <p class="soft">The part in brackets installs the speech recognizer. Leave it out if you would rather type your notes.</p></section>
 <section><h2>Connect your AI agent</h2>
@@ -82,6 +82,11 @@ codex mcp add grin -- grin mcp</pre>
 </table><p style="margin-top:20px">Tried it? <a href="https://github.com/meunomenaoemarcelo/grin-buddy/issues">Tell me what broke</a>.</p></section>
 <section><h2>What it will not do</h2><p>GRIN does not delete, move or change your files, and it sends nothing anywhere. The speech model is downloaded once. An AI agent you connect can read your notes and may send them to its own company. And nothing blinks.</p></section>
 <section id="releases"><h2>Releases</h2>
+<article class="release" id="v0.2.2"><div>
+<time datetime="2026-12-17">2026-12-17</time><h3>GRIN v0.2.2</h3>
+<ul class="soft"><li>Security fixes from a full audit (35 issues): crafted .grin cartridges can no longer reach network shares, and GRIN never runs a program planted in the current folder.</li><li>Safer AI agents: agent text is cleaned before other agents read it, forged answers are rejected and bad MCP input no longer crashes the server.</li><li>Review fixes: markers no longer drift at unusual frame rates, a failed save cannot freeze a review, and Premiere XML and Resolve EDL files stay valid.</li><li>Verified downloads: each Windows release now has SHA256SUMS and a GitHub build attestation.</li></ul>
+<div class="links"><a href="https://github.com/meunomenaoemarcelo/grin-buddy/releases/tag/v0.2.2">Release notes</a>
+<a href="https://github.com/meunomenaoemarcelo/grin-buddy/releases/download/v0.2.2/GRIN-windows.zip">Windows ZIP ↓</a></div></div></article>
 <article class="release" id="v0.2.1"><div>
 <time datetime="2026-12-17">2026-12-17</time><h3>GRIN v0.2.1</h3>
 <ul class="soft"><li>Safer when the frog and your AI agents write at the same time: shared files are locked, so no setting, answer or decision is lost.</li><li>The Blender and OBS bridges now work from the Windows download, without Python.</li><li>Cleaner code: the window is split into parts, long functions were simplified and a code check runs on every change.</li><li>New guide in Portuguese on how GRIN works inside (docs/POR-DENTRO.md).</li></ul>
