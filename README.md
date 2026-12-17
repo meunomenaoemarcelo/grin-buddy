@@ -20,12 +20,16 @@ It runs on your computer. There is no account, no telemetry and no API key.
 
 ![GRIN showing two jobs, a project, the review tab and a question from an agent](docs/media/window.png)
 
+![Saying "this shot is too long" while watching a cut puts a marker on the timeline](docs/media/grin-markers.gif)
+
 ## Install
 
-You need [Python 3.10 or newer](https://www.python.org/downloads/). In a terminal:
+**Windows, without Python.** Download `GRIN-windows.zip` from the [latest release](https://github.com/meunomenaoemarcelo/grin-buddy/releases/latest), unzip it anywhere and open `grin.exe`. Voice notes are included. For agents and the command line, use the full path to `grin.exe` where this page says `grin`.
+
+**With Python.** You need [Python 3.10 or newer](https://www.python.org/downloads/). In a terminal:
 
 ```
-pip install "grin-buddy[voice] @ https://github.com/meunomenaoemarcelo/grin-buddy/archive/refs/tags/v0.1.0.zip"
+pip install "grin-buddy[voice] @ https://github.com/meunomenaoemarcelo/grin-buddy/archive/refs/tags/v0.1.1.zip"
 grin
 ```
 

@@ -33,8 +33,8 @@ EN = dict(lang="en", other="pt.html", other_name="Português", other_lang="pt-BR
  ("Remembers where you stopped", "Drop a project folder on the frog. When you eject it, GRIN asks where you stopped and tells you next time."),
  ("Turns your voice into markers", "Watch your cut and say “this shot is too long”. The note lands at that moment, even if you pause or go back."),
  ("Gives your AI a place to talk", "Claude Code, Codex and others can show what they are doing, ask you a question with buttons, and read your notes.")],
- alt="The GRIN window showing jobs, a project, the review tab and a question from an agent", install="Install",
- need='You need <a href="https://www.python.org/downloads/">Python 3.10 or newer</a>. Open a terminal and run:',
+ alt="The GRIN window showing jobs, a project, the review tab and a question from an agent", install="Install", exe=f"<b>Windows, without Python:</b> download <code>GRIN-windows.zip</code> from the <a href=\"{R}/releases/latest\">latest release</a>, unzip it and open <code>grin.exe</code>. Voice notes are included.",
+ need='<b>Python installation:</b> with <a href="https://www.python.org/downloads/">Python 3.10 or newer</a>, run these commands in a terminal:',
  voice="The part in brackets installs the speech recognizer. Leave it out if you would rather type your notes.", connect="Connect your AI agent", connect_p="Then ask it: “Read my GRIN notes and make a list of cuts.”",
  honest="What to expect from version 0.1", rows=[("Windows 11", "This is where GRIN was made."), ("macOS and Linux", "Written to work there, but nobody has tried it yet."),
  ("DaVinci Resolve", "Made to work with the free version too, from a script inside Resolve. Not yet tried in a real render."), ("Premiere", "Markers arrive as a new sequence, not yet tried inside Premiere. Exports show no percentage.")],
@@ -50,8 +50,8 @@ PT = dict(lang="pt-BR", other="./", other_name="English", other_lang="en", video
  ("Lembra onde você parou", "Solte a pasta do projeto no sapo. Quando você ejeta, o GRIN pergunta onde você parou e te conta na próxima vez."),
  ("Transforma a fala em marcador", "Assista ao corte e diga “esse plano tá longo”. A nota cai naquele momento, mesmo se você pausar ou voltar."),
  ("Dá à sua IA um lugar para falar", "Claude Code, Codex e outros mostram o que estão fazendo, fazem perguntas com botões e leem as suas notas.")],
- alt="A janela do GRIN com trabalhos, um projeto, a aba de revisão e uma pergunta de um agente", install="Instalar",
- need='Você precisa do <a href="https://www.python.org/downloads/">Python 3.10 ou mais novo</a>. Abra o terminal e rode:',
+ alt="A janela do GRIN com trabalhos, um projeto, a aba de revisão e uma pergunta de um agente", install="Instalar", exe=f"<b>Windows, sem Python:</b> baixe o <code>GRIN-windows.zip</code> da <a href=\"{R}/releases/latest\">última versão</a>, descompacte e abra o <code>grin.exe</code>. As notas de voz já vêm junto.",
+ need='<b>Instalação com Python:</b> com <a href="https://www.python.org/downloads/">Python 3.10 ou mais novo</a>, rode no terminal:',
  voice="A parte entre colchetes instala o reconhecimento de fala. Tire se você prefere digitar as notas.", connect="Conectar a sua IA", connect_p="Depois peça: “Leia as minhas notas do GRIN e faça uma lista de cortes.”",
  honest="O que esperar da versão 0.1", rows=[("Windows 11", "É onde o GRIN foi feito."), ("macOS e Linux", "Escrito para funcionar lá, mas ninguém testou ainda."),
  ("DaVinci Resolve", "Feito para funcionar também na versão grátis, por um script dentro do Resolve. Ainda não testado em um render real."), ("Premiere", "Os marcadores chegam em uma sequência nova, ainda não testada dentro do Premiere. O export não mostra porcentagem.")],
@@ -98,8 +98,9 @@ def page(d):
 </div></section>
 <section><img class="shot" src="media/window.png" alt="{d['alt']}" loading="lazy"></section>
 <section id="install"><h2>{d['install']}</h2>
+<p>{d['exe']}</p>
 <p>{d['need']}</p>
-<pre class="code">pip install "grin-buddy[voice] @ {R}/archive/refs/heads/main.zip"
+<pre class="code">pip install "grin-buddy[voice] @ {R}/archive/refs/tags/v0.1.1.zip"
 grin</pre>
 <p class="soft">{d['voice']}</p></section>
 <section><h2>{d['connect']}</h2>

@@ -246,18 +246,28 @@ class Review(Base):
         self.assertEqual((last["notes"][0]["text"], last["notes"][0]["timecode"]), ("warmer", "00:00:01:13"))
         self.assertIn("1 notes on", state.text())
 
+    def test_review_cli_waits_without_reading_stdin(self):
+        with mock.patch.object(review, "serve") as serve, mock.patch("builtins.input") as read, \
+                mock.patch("time.sleep", side_effect=KeyboardInterrupt), mock.patch("sys.stdout", io.StringIO()):
+            read.side_effect = AssertionError("stdin may be a blocked pipe")
+            cli.main(["review", str(self.video)])
+        serve.return_value.shutdown.assert_called_once()
+        serve.return_value.server_close.assert_called_once()
+
     def test_voice_lands_on_the_video_time(self):
         with mock.patch.object(review, "has_whisper", return_value=True), \
                 mock.patch.object(review, "transcribe", return_value=iter([(3.0, "cut here")])):
-            r = self.server.review
-            r.start()
-            r.audio(b"x")
-            r.stop(dict(track=[[0, 20, 0], [1000, 20, 1]], typed=[]))
+            self.assertEqual(self.call("/start", b"")[0], 200)
+            self.assertEqual(self.call("/audio", b"x")[0], 200)
+            body = json.dumps(dict(track=[[0, 20, 0], [1000, 20, 1]], typed=[])).encode()
+            self.assertEqual(self.call("/stop", body)[0], 200)
             for _ in range(100):
-                if r.state == "edit":
+                status = json.loads(self.call("/status")[1])
+                if status["state"] == "edit":
                     break
                 time.sleep(0.02)
-        self.assertEqual(r.notes, [dict(t=22.0, text="cut here", by="voice")])
+        self.assertEqual(status["state"], "edit")
+        self.assertEqual(status["notes"], [dict(t=22.0, text="cut here", by="voice")])
 
 
 class Agents(Base):

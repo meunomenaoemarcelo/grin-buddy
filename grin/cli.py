@@ -106,14 +106,19 @@ def act(a):
         print(json.dumps(last, ensure_ascii=False, indent=1) if a.json
               else (Path(last["folder"]) / "notes.md").read_text("utf-8"))
     elif a.command == "review":
+        import time
         from grin import review
         server = review.serve(a.video)
-        print(f"{server.url}\nCtrl+C closes the review.")
         try:
+            print(f"{server.url}\nCtrl+C closes the review.", flush=True)
+            # Reading piped stdin on Windows can block native imports in the voice thread.
             while True:
-                input()
-        except (KeyboardInterrupt, EOFError):
+                time.sleep(1)
+        except KeyboardInterrupt:
+            pass
+        finally:
             server.shutdown()
+            server.server_close()
     elif a.command == "load":
         from pathlib import Path
         from grin import cartridge

@@ -54,7 +54,7 @@ def parse_hotkey(text):
 
 
 def hotkey(text, queue):
-    """Puts 'hotkey' in the queue when pressed. Another program may already own the keys: then nothing happens."""
+    """Puts 'hotkey' in the queue when pressed, or 'hotkey_taken' once if another program already owns the keys."""
     if not ON:
         return
     try:
@@ -70,6 +70,8 @@ def hotkey(text, queue):
             while u.GetMessageW(c.byref(msg), None, 0, 0) > 0:
                 if msg.message == 0x312:
                     queue.put("hotkey")
+        else:
+            queue.put("hotkey_taken")
     threading.Thread(target=loop, daemon=True).start()
 
 

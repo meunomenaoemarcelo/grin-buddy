@@ -20,12 +20,16 @@ Ele roda no seu computador. Não tem conta, telemetria nem chave de API.
 
 ![O GRIN com dois trabalhos, um projeto, a aba de revisão e uma pergunta de um agente](docs/media/window.png)
 
+![Falar "esse plano está longo" enquanto assiste o corte põe um marcador na timeline](docs/media/grin-markers.gif)
+
 ## Instalar
 
-Você precisa do [Python 3.10 ou mais novo](https://www.python.org/downloads/). No terminal:
+**Windows, sem Python.** Baixe o `GRIN-windows.zip` da [última versão](https://github.com/meunomenaoemarcelo/grin-buddy/releases/latest), descompacte onde quiser e abra o `grin.exe`. As notas de voz já vêm junto. Para agentes e linha de comando, use o caminho completo do `grin.exe` onde esta página diz `grin`.
+
+**Com Python.** Você precisa do [Python 3.10 ou mais novo](https://www.python.org/downloads/). No terminal:
 
 ```
-pip install "grin-buddy[voice] @ https://github.com/meunomenaoemarcelo/grin-buddy/archive/refs/tags/v0.1.0.zip"
+pip install "grin-buddy[voice] @ https://github.com/meunomenaoemarcelo/grin-buddy/archive/refs/tags/v0.1.1.zip"
 grin
 ```
 

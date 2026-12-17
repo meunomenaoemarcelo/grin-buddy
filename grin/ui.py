@@ -60,7 +60,8 @@ class Window:
         self.refresh()
         if live:
             self.drop = windows.Drop(root)
-            windows.hotkey(store.config()["hotkey"], self.events)
+            self.hotkey = store.config()["hotkey"]
+            windows.hotkey(self.hotkey, self.events)
             watch.Watcher().start(self.stop)
             self.timer()
 
@@ -78,8 +79,14 @@ class Window:
     def timer(self):
         try:
             while True:
-                self.events.get_nowait()
-                self.show()
+                if self.events.get_nowait() == "hotkey_taken":
+                    key = self.hotkey
+                    other = "ctrl+alt+shift+g"
+                    if windows.parse_hotkey(key) == windows.parse_hotkey(other):
+                        other = "ctrl+alt+shift+h"
+                    self.say(t("hotkey_taken", key, other), 15)
+                else:
+                    self.show()
         except Empty:
             pass
         try:

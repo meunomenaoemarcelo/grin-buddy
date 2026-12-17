@@ -28,6 +28,8 @@ WORDS = {
     "eject_anyway": ("Eject without a note", "Ejetar sem anotar"), "cancel": ("Cancel", "Cancelar"),
     "inserted": ("{0} inserted", "{0} encaixado"), "ejected": ("Ejected. See you!", "Ejetado. Até logo!"),
     "saved": ("Noted.", "Anotado."),
+    "hotkey_taken": ("{0} is unavailable. Try grin set hotkey {1} and restart GRIN.",
+                     "{0} indisponível. Tente grin set hotkey {1} e reinicie o GRIN."),
     "review_1": ("Watch your cut and say what to change.", "Assista ao corte e fale o que mudar."),
     "review_2": ("Your notes become timeline markers.", "As notas viram marcadores na timeline."),
     "pick_video": ("Choose video", "Escolher vídeo"), "open_review": ("Open the page", "Abrir a página"),
