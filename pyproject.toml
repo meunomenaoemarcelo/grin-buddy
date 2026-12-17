@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "grin-buddy"
-version = "0.2.0"
+dynamic = ["version"]
 description = "The desktop frog that helps video editors and their AI agents"
 readme = "README.md"
 requires-python = ">=3.10"
@@ -28,8 +28,21 @@ grin = "grin.cli:main"
 [project.gui-scripts]
 grin-window = "grin.ui:main"
 
+[tool.setuptools.dynamic]
+version = { attr = "grin.__version__" }  # the version lives only in grin/__init__.py
+
 [tool.setuptools]
-packages = ["grin", "grin.adapters"]
+packages = ["grin", "grin.adapters", "grin.ui"]
 
 [tool.setuptools.package-data]
 grin = ["web/*", "resolve/*.lua"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E9", "F", "B", "C901"]
+
+[tool.ruff.lint.mccabe]
+max-complexity = 10

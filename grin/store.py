@@ -1,4 +1,5 @@
 """Where GRIN keeps its files, and safe JSON reads and writes."""
+from contextlib import contextmanager
 import json
 import os
 from pathlib import Path
@@ -57,6 +58,36 @@ def write_text(path, text):
         Path(tmp).unlink(missing_ok=True)
 
 
+@contextmanager
+def locked(path, wait=3.0, stale=15.0):
+    """Hold <path>.lock while reading and rewriting a file another process may change too.
+
+    Without it, two writers (the frog and an agent, say) can both read the old file and the last one wins.
+    A lock older than `stale` seconds is left over from a crash and is taken over.
+    """
+    lock = Path(str(path) + ".lock")
+    lock.parent.mkdir(parents=True, exist_ok=True)
+    end = time.monotonic() + wait
+    while True:
+        try:
+            os.close(os.open(lock, os.O_CREAT | os.O_EXCL | os.O_WRONLY))
+            break
+        except FileExistsError:
+            try:
+                if time.time() - lock.stat().st_mtime > stale:
+                    lock.unlink(missing_ok=True)
+                    continue
+            except OSError:
+                continue
+            if time.monotonic() > end:
+                raise OSError(f"{Path(path).name} is busy, try again") from None
+            time.sleep(0.02)
+    try:
+        yield
+    finally:
+        lock.unlink(missing_ok=True)
+
+
 def write(path, data):
     write_text(path, json.dumps(data, ensure_ascii=False, allow_nan=False, indent=1))
 
@@ -75,4 +106,5 @@ def configure(**changes):
     if unknown:
         raise ValueError("Unknown setting: " + ", ".join(sorted(unknown)))
     path = home() / "config.json"
-    write(path, read(path) | changes)
+    with locked(path):
+        write(path, read(path) | changes)

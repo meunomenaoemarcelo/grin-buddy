@@ -41,14 +41,15 @@ def local_folder(value):
 def subscribe(key, folder=None):
     if key not in adapters.REGISTRY:
         raise ValueError(key)
-    current = subscriptions()
-    if folder is None:
-        current.pop(key, None)
-    elif local_folder(folder):
-        current[key] = str(Path(folder))
-    else:
+    if folder is not None and not local_folder(folder):
         raise ValueError(t("bad_folder"))
-    store.write(store.home() / "watches.json", {"schema": 1, **current})
+    with store.locked(store.home() / "watches.json"):
+        current = subscriptions()
+        if folder is None:
+            current.pop(key, None)
+        else:
+            current[key] = str(Path(folder))
+        store.write(store.home() / "watches.json", {"schema": 1, **current})
 
 
 def targets(subscribed):
@@ -80,6 +81,24 @@ def finished(path):
         return False
 
 
+def scan(base, extensions):
+    """Regular files with a wanted extension, or None when the folder cannot be read. Links are skipped."""
+    try:
+        with os.scandir(base) as entries:
+            paths = [Path(e.path) for e in entries if Path(e.name).suffix.lower() in extensions]
+    except OSError:
+        return None
+    files = []
+    for path in paths:
+        try:
+            info = path.lstat()
+        except OSError:
+            continue
+        if stat.S_ISREG(info.st_mode) and not getattr(info, "st_file_attributes", 0) & stat.FILE_ATTRIBUTE_REPARSE_POINT:
+            files.append((path, info))
+    return files
+
+
 class Watcher:
     def __init__(self):
         self.files = {}       # path -> [(size, mtime), last change, job id or None]
@@ -92,40 +111,40 @@ class Watcher:
         conversions = {j["id"] for j in progress.items(now) if j["source"] == "handbrake"} if folders else set()
         ready = {}
         for base, extensions in folders.items():
-            try:
-                with os.scandir(base) as entries:
-                    paths = [Path(e.path) for e in entries if Path(e.name).suffix.lower() in extensions]
-            except OSError:
+            files = scan(base, extensions)
+            if files is None:
                 continue
             ready[base] = extensions
-            for path in paths:
-                try:
-                    info = path.lstat()
-                except OSError:
-                    continue
-                if not stat.S_ISREG(info.st_mode) or getattr(info, "st_file_attributes", 0) & stat.FILE_ATTRIBUTE_REPARSE_POINT:
-                    continue
+            for path, info in files:
                 seen.add(path)
-                signature = info.st_size, info.st_mtime_ns
-                old = self.files.get(path)
-                if conversions and "handbrake-" + progress.output_key(path) in conversions:
-                    self.files[path] = [signature, now, None]
-                    continue
-                if old is None:
-                    # A new one-shot image may already be complete at the first poll.
-                    known = path.suffix.lower() in self.filters.get(base, ())
-                    # Legacy /watch still requires growth.
-                    if not known or not info.st_size or path.suffix.lower() not in profiles.get(base, ()):
-                        self.files[path] = [signature, now, None]
-                        continue
-                if old is None or signature != old[0]:
-                    job = (old and old[2]) or "export-" + progress.output_key(path)
-                    self.files[path] = [signature, now, job]
-                    progress.mark(job, path.name, step=f"{info.st_size / 1e6:.1f} MB", source="folder")
-                elif old[2] and now - old[1] >= QUIET and finished(path):
-                    progress.mark(old[2], path.name, step=t("stable"), state="ok", source="folder")
-                    old[2] = None
+                self.track(path, info, now, base, profiles, conversions)
         self.filters = ready
+        self.forget(seen, ready)
+
+    def track(self, path, info, now, base, profiles, conversions):
+        """One file in a watched folder: start, update or finish its job."""
+        signature = info.st_size, info.st_mtime_ns
+        old = self.files.get(path)
+        if conversions and "handbrake-" + progress.output_key(path) in conversions:
+            self.files[path] = [signature, now, None]   # HandBrakeCLI already reports this one
+            return
+        if old is None:
+            # A new one-shot image may already be complete at the first poll.
+            known = path.suffix.lower() in self.filters.get(base, ())
+            # Legacy /watch still requires growth.
+            if not known or not info.st_size or path.suffix.lower() not in profiles.get(base, ()):
+                self.files[path] = [signature, now, None]
+                return
+        if old is None or signature != old[0]:
+            job = (old and old[2]) or "export-" + progress.output_key(path)
+            self.files[path] = [signature, now, job]
+            progress.mark(job, path.name, step=f"{info.st_size / 1e6:.1f} MB", source="folder")
+        elif old[2] and now - old[1] >= QUIET and finished(path):
+            progress.mark(old[2], path.name, step=t("stable"), state="ok", source="folder")
+            old[2] = None
+
+    def forget(self, seen, ready):
+        """Files that left a watched folder."""
         for path in self.files.keys() - seen:
             job = self.files.pop(path)[2]
             if job:

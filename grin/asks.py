@@ -40,14 +40,31 @@ def get(id):
 
 
 def answer(id, option):
-    d = get(id)
-    if option not in d["options"]:
-        raise ValueError("That is not one of the options")
-    store.write(store.folder("asks") / f"{id}.json", d | dict(answer=option, answered=time.time()))
+    path = store.folder("asks") / f"{get(id)['id']}.json"
+    with store.locked(path):
+        d = get(id)
+        if option not in d["options"]:
+            raise ValueError("That is not one of the options")
+        store.write(path, d | dict(answer=option, answered=time.time()))
 
 
 def wait(id, seconds):
+    """Answer or None. Between checks it only looks at the file's timestamp, which costs almost nothing."""
     end = time.monotonic() + seconds
-    while (d := get(id)).get("answer") is None and time.monotonic() < end:
-        time.sleep(0.4)
+    d = get(id)
+    path = store.folder("asks") / f"{d['id']}.json"
+    seen = _stamp(path)
+    while d.get("answer") is None and time.monotonic() < end:
+        time.sleep(0.25)
+        stamp = _stamp(path)
+        if stamp != seen:
+            seen, d = stamp, get(id)
     return d.get("answer")
+
+
+def _stamp(path):
+    try:
+        info = path.stat()
+        return info.st_mtime_ns, info.st_size
+    except OSError:
+        return None

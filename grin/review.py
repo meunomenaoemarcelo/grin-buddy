@@ -302,36 +302,34 @@ class Handler(BaseHTTPRequestHandler):
         except OSError:    # the browser gave up on this range
             self.close_connection = True
 
+    def refuse(self):
+        self.close_connection = True
+        self.reply(403, error="Open the review from GRIN")
+        # Windows can reset the connection before the client sees the 403
+        # if the POST body is still arriving. Discard only small bodies.
+        length = self.headers.get("Content-Length", "")
+        if re.fullmatch(r"[0-9]{1,4}", length):
+            self.connection.settimeout(0.2)
+            try:
+                self.rfile.read(int(length))
+            except OSError:
+                pass
+
     def do_POST(self):
         if not self.allowed({}):
-            self.close_connection = True
-            self.reply(403, error="Open the review from GRIN")
-            # Windows can reset the connection before the client sees the 403
-            # if the POST body is still arriving. Discard only small bodies.
-            length = self.headers.get("Content-Length", "")
-            if re.fullmatch(r"[0-9]{1,4}", length):
-                self.connection.settimeout(0.2)
-                try:
-                    self.rfile.read(int(length))
-                except OSError:
-                    pass
-            return
+            return self.refuse()
         try:
             length = int(self.headers.get("Content-Length", "-1"))
             if not 0 <= length <= LIMIT:
                 self.close_connection = True
                 return self.reply(413, error="Too large")
             data, review = self.rfile.read(length), self.server.review
-            if self.path == "/start":
-                review.start()
-            elif self.path == "/audio":
-                review.audio(data)
-            elif self.path == "/stop":
-                review.stop(json.loads(data))
-            elif self.path == "/save":
-                review.save(json.loads(data))
-            else:
+            action = {"/start": lambda: review.start(), "/audio": lambda: review.audio(data),
+                      "/stop": lambda: review.stop(json.loads(data)),
+                      "/save": lambda: review.save(json.loads(data))}.get(self.path)
+            if action is None:
                 return self.reply(404, error="Not found")
+            action()
             self.reply(**review.describe())
         except (ValueError, KeyError, TypeError) as e:
             self.reply(400, error=str(e))

@@ -111,18 +111,21 @@ def active():
 
 def note(kind, text):
     """kind: stopped, next or decision."""
-    now = active()
-    check(now, "No cartridge inserted")
-    file, d = now
     text = " ".join(str(text).split())[:500]
-    if kind == "decision":
-        check(text, "Write the decision")
-        d["decisions"] = (d["decisions"] + [dict(text=text, when=datetime.now().isoformat(timespec="minutes"))])[-500:]
-    elif kind in ("stopped", "next"):
-        d[kind] = text
-    else:
-        check(False, "Unknown note")
-    store.write(file, validate(d))
+    check(active(), "No cartridge inserted")
+    file = active()[0]
+    with store.locked(file):    # an agent and the frog may write decisions at the same time
+        now = active()
+        check(now, "No cartridge inserted")
+        file, d = now
+        if kind == "decision":
+            check(text, "Write the decision")
+            d["decisions"] = (d["decisions"] + [dict(text=text, when=datetime.now().isoformat(timespec="minutes"))])[-500:]
+        elif kind in ("stopped", "next"):
+            d[kind] = text
+        else:
+            check(False, "Unknown note")
+        store.write(file, validate(d))
 
 
 def current_project(d):

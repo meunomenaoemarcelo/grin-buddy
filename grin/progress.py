@@ -5,7 +5,6 @@ Any script, render or AI agent can write these files. The frog only reads them.
 import hashlib
 import math
 import os
-from pathlib import Path
 import re
 import time
 

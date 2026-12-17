@@ -65,6 +65,13 @@ def output_path(args):
     return Path(outputs[0])
 
 
+def echo(line):
+    """Pass HandBrakeCLI's own output through, untouched."""
+    if hasattr(sys.stdout, "buffer"):
+        sys.stdout.buffer.write(line)
+        sys.stdout.buffer.flush()
+
+
 def convert(command, name=None, id=None):
     if "handbrake" not in adapters.choices():
         raise ValueError(t("hb_enable"))
@@ -90,9 +97,7 @@ def convert(command, name=None, id=None):
         try:
             publish()
             for line in process.stdout:
-                if hasattr(sys.stdout, "buffer"):
-                    sys.stdout.buffer.write(line)
-                    sys.stdout.buffer.flush()
+                echo(line)
                 if active and reader.read(line.decode("utf-8", "replace").strip()):
                     publish(step=reader.step)
             code = process.wait()

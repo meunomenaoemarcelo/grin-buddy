@@ -81,88 +81,120 @@ def main(argv=None):
         return 1
 
 
-def act(a):
-    if a.command == "apps":
-        from grin import adapters, apps, i18n, watch
-        if a.catalog:
-            for key, spec in adapters.REGISTRY.items():
-                print(key, spec.name, " ".join(sorted(watch.FILTERS[spec.media])), sep="\t")
-            return
-        if a.watch:
-            return watch.subscribe(*a.watch)
-        if a.unwatch:
-            return watch.subscribe(a.unwatch)
-        if a.notes:
-            print(adapters.export_latest(a.notes))
-            return
-        if a.obs or a.blender:
-            from pathlib import Path
-            print(Path(__file__).with_name("obs_bridge.py" if a.obs else "blender_bridge.py"))
-            return
+def cmd_apps(a):
+    from grin import adapters, apps, i18n, watch
+    if a.catalog:
+        for key, spec in adapters.REGISTRY.items():
+            print(key, spec.name, " ".join(sorted(watch.FILTERS[spec.media])), sep="\t")
+    elif a.watch:
+        watch.subscribe(*a.watch)
+    elif a.unwatch:
+        watch.subscribe(a.unwatch)
+    elif a.notes:
+        print(adapters.export_latest(a.notes))
+    elif a.obs or a.blender:
+        from pathlib import Path
+        print(Path(__file__).with_name("obs_bridge.py" if a.obs else "blender_bridge.py"))
+    else:
         print("\n".join(apps.detect()) or i18n.t("apps_empty"))
-        return
-    if a.command in (None, "open"):
-        from grin.ui import main as window
-        return window()
-    if a.command == "mcp":
-        from grin.mcp import main as server
-        return server()
-    if a.command == "run":
-        from grin.run import run
-        command = a.argv[1:] if a.argv[:1] == ["--"] else a.argv
-        if not command:
-            raise ValueError("Write the command after --")
-        return run(command, a.name)
-    if a.command == "mark":
-        from grin import progress
-        progress.mark(a.id, a.name, a.pct, a.step, a.state)
-    elif a.command == "ask":
-        from grin import asks
-        answer = asks.wait(asks.ask(a.question, a.options, a.detail, "terminal"), a.wait)
-        if answer is None:
-            print("no answer", file=sys.stderr)
-            return 2
-        print(answer)
-    elif a.command == "state":
-        from grin import state
-        print(json.dumps(state.snapshot(), ensure_ascii=False, indent=1) if a.json else state.text())
-    elif a.command == "notes":
-        from pathlib import Path
-        from grin import review
-        last = review.latest()
-        if not last:
-            raise ValueError("No review saved yet")
-        print(json.dumps(last, ensure_ascii=False, indent=1) if a.json
-              else (Path(last["folder"]) / "notes.md").read_text("utf-8"))
-    elif a.command == "review":
-        import time
-        from grin import review
-        server = review.serve(a.video)
-        try:
-            print(f"{server.url}\nCtrl+C closes the review.", flush=True)
-            # Reading piped stdin on Windows can block native imports in the voice thread.
-            while True:
-                time.sleep(1)
-        except KeyboardInterrupt:
-            pass
-        finally:
-            server.shutdown()
-            server.server_close()
-    elif a.command == "load":
-        from pathlib import Path
-        from grin import cartridge
-        cartridge.insert(cartridge.create(Path(a.path).resolve()))
-    elif a.command == "note":
-        from grin import cartridge
-        cartridge.note(a.kind, a.text)
-    elif a.command == "eject":
-        from grin import cartridge
-        cartridge.eject()
-    elif a.command == "resolve":
-        from grin import i18n, resolve_setup, store
-        store.folder("progress")
-        for file in resolve_setup.install():
-            print(file)
-        print(i18n.t("resolve_ok"))
-    elif a.command == "set":
-        setting(a.key, a.value)
+
+
+def cmd_open(a):
+    from grin.ui import main as window
+    return window()
+
+
+def cmd_mcp(a):
+    from grin.mcp import main as server
+    return server()
+
+
+def cmd_run(a):
+    from grin.run import run
+    command = a.argv[1:] if a.argv[:1] == ["--"] else a.argv
+    if not command:
+        raise ValueError("Write the command after --")
+    return run(command, a.name)
+
+
+def cmd_mark(a):
+    from grin import progress
+    progress.mark(a.id, a.name, a.pct, a.step, a.state)
+
+
+def cmd_ask(a):
+    from grin import asks
+    answer = asks.wait(asks.ask(a.question, a.options, a.detail, "terminal"), a.wait)
+    if answer is None:
+        print("no answer", file=sys.stderr)
+        return 2
+    print(answer)
+
+
+def cmd_state(a):
+    from grin import state
+    print(json.dumps(state.snapshot(), ensure_ascii=False, indent=1) if a.json else state.text())
+
+
+def cmd_notes(a):
+    from pathlib import Path
+    from grin import review
+    last = review.latest()
+    if not last:
+        raise ValueError("No review saved yet")
+    print(json.dumps(last, ensure_ascii=False, indent=1) if a.json
+          else (Path(last["folder"]) / "notes.md").read_text("utf-8"))
+
+
+def cmd_review(a):
+    import time
+    from grin import review
+    server = review.serve(a.video)
+    try:
+        print(f"{server.url}\nCtrl+C closes the review.", flush=True)
+        # Reading piped stdin on Windows can block native imports in the voice thread.
+        while True:
+            time.sleep(1)
+    except KeyboardInterrupt:
+        pass
+    finally:
+        server.shutdown()
+        server.server_close()
+
+
+def cmd_load(a):
+    from pathlib import Path
+    from grin import cartridge
+    cartridge.insert(cartridge.create(Path(a.path).resolve()))
+
+
+def cmd_note(a):
+    from grin import cartridge
+    cartridge.note(a.kind, a.text)
+
+
+def cmd_eject(a):
+    from grin import cartridge
+    cartridge.eject()
+
+
+def cmd_resolve(a):
+    from grin import i18n, resolve_setup, store
+    store.folder("progress")
+    for file in resolve_setup.install():
+        print(file)
+    print(i18n.t("resolve_ok"))
+
+
+def cmd_set(a):
+    setting(a.key, a.value)
+
+
+# One function per command. Each imports what it needs, so "grin mark" stays fast.
+COMMANDS = {None: cmd_open, "open": cmd_open, "apps": cmd_apps, "mcp": cmd_mcp, "run": cmd_run, "mark": cmd_mark,
+            "ask": cmd_ask, "state": cmd_state, "notes": cmd_notes, "review": cmd_review, "load": cmd_load,
+            "note": cmd_note, "eject": cmd_eject, "resolve": cmd_resolve, "set": cmd_set}
+
+
+def act(a):
+    return COMMANDS[a.command](a)
