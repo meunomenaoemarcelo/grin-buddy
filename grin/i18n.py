@@ -4,6 +4,54 @@ import locale
 from grin import store
 
 LANGUAGES = ("en", "pt")
+RELEASE_UI = {
+    "heading": ("Releases", "Novidades"),
+    "notes": ("Release notes", "Notas da versão"),
+    "windows": ("Windows ZIP", "ZIP para Windows"),
+    "source": ("Source ZIP", "Código-fonte em ZIP"),
+    "video": ("What’s new in GRIN {}", "Novidades do GRIN {}"),
+}
+
+# Earlier GitHub releases predate the bilingual notes format.
+RELEASES = {
+    "v0.2.0": (
+        ["GRIN can find 20 media apps locally. You choose which features to enable.",
+         "Turn review notes into Audacity labels and track HandBrakeCLI conversions by percentage.",
+         "An optional Blender script tells you when a render finishes or gets canceled."],
+        ["O GRIN detecta 20 apps de mídia no computador. Você escolhe o que ativar.",
+         "Transforme notas em rótulos do Audacity e acompanhe a porcentagem das conversões no HandBrakeCLI.",
+         "Um script opcional do Blender avisa quando o render termina ou é cancelado."]),
+    "v0.1.2": (
+        ["Premiere XML now specifies square pixels.",
+         "We verified markers at 24 fps and watched exports in Premiere Pro 2022 and Resolve Free 21.1.1."],
+        ["O XML do Premiere agora indica pixels quadrados.",
+         "Testamos marcadores a 24 fps e o monitoramento de exports no Premiere Pro 2022 e no Resolve Free 21.1.1."]),
+    "v0.1.1": (
+        ["On Windows, unzip GRIN and run it without installing Python.",
+         "GRIN warns you if the keyboard shortcut is unavailable."],
+        ["No Windows, descompacte o GRIN e abra sem instalar Python.",
+         "O GRIN avisa se o atalho de teclado estiver indisponível."]),
+    "v0.1.0": (
+        ["The first public release tracks exports and remembers where you stopped.",
+         "Turn voice notes into timeline markers and share them with your AI agent."],
+        ["A primeira versão pública acompanha exports e lembra onde você parou.",
+         "Transforme notas de voz em marcadores na timeline e compartilhe as notas com sua IA."]),
+}
+
+RELEASE_VIDEO = {
+    "intro": ("I can now find *20 media apps*|on your computer.", "Agora eu encontro *20 apps*|de mídia no seu computador."),
+    "consent": ("I found *Premiere* and *Blender*.|Turn on extra features?", "Achei *Premiere* e *Blender*.|Quer ativar os extras?"),
+    "labels": ("Import my TXT file to turn|notes into *Audacity labels*.", "Importe meu TXT no *Audacity*|e as notas viram *rótulos*."),
+    "convert": ("Run *HandBrakeCLI* with me.|I’ll track the conversion.", "Rode o *HandBrakeCLI* comigo.|Eu mostro a *porcentagem*."),
+    "render": ("With my *Blender* script,|I tell you when a render|*finishes* or gets *canceled*.", "Com meu script no *Blender*,|aviso se o render *terminou*|ou foi *cancelado*."),
+    "end": ("Type */apps* in GRIN.|You choose what to enable.", "Digite */apps* no GRIN.|Você escolhe o que ativar."),
+    "found": ("Premiere and Blender", "Premiere e Blender"),
+    "sound": ("Lower music", "Baixar música"),
+    "cut": ("Trim pause", "Cortar pausa"),
+    "track": ("Audacity · Label track", "Audacity · Faixa de rótulos"),
+    "finished": ("Render complete", "Render concluído"),
+}
+
 WORDS = {
     "no_saved_review": ("Save a review first.", "Salve uma revisão primeiro."),
     "invalid_review": ("Invalid review.", "Revisão inválida."),

@@ -1,5 +1,14 @@
 """Writes index.html (en) and pt.html from one template: python docs/make_site.py"""
+from html import escape
+import json
 from pathlib import Path
+import sys
+
+ROOT = Path(__file__).resolve().parent
+sys.path.insert(0, str(ROOT.parent))
+from grin.i18n import LANGUAGES, RELEASE_UI
+
+releases = json.loads((ROOT / "releases.json").read_text("utf8"))
 R = "https://github.com/meunomenaoemarcelo/grin-buddy"
 CSS = """:root{color-scheme:dark;--bg:#0c1110;--field:#17211e;--line:#364c43;--text:#e6eee9;--soft:#a9bbb2;--green:#79dfa4;--amber:#ffcc78}
 *{box-sizing:border-box}html{scroll-behavior:smooth}
@@ -22,6 +31,14 @@ pre.code{margin:0 0 16px;padding:18px 20px;background:var(--field);border:1px so
 table{width:100%;border-collapse:collapse;font-size:15px}td{padding:12px 16px 12px 0;border-top:1px solid var(--line);vertical-align:top}td:first-child{width:36%}
 footer{border-top:1px solid var(--line);padding-top:24px;color:var(--soft);font-size:15px}footer p{max-width:none}
 @media(max-width:820px){.hero,.two{grid-template-columns:minmax(0,1fr);gap:36px}.hero{margin-bottom:64px}.hero video{max-width:340px;margin:auto}td{display:block;padding-right:0}td:first-child{width:auto;padding-bottom:0;font-weight:700}td+td{border:0;padding-top:2px}}
+.release{display:grid;gap:24px;align-items:center;border-top:1px solid var(--line);padding:28px 0}
+.release:has(video){grid-template-columns:minmax(0,1fr) 252px;gap:48px}
+.release video{max-width:252px;margin:auto}
+.release h3{margin:0;font-size:21px}.release time{color:var(--amber);font-size:15px}
+.release ul{padding-left:1.2em;max-width:65ch;margin:14px 0 20px}
+.release li+li{margin-top:8px}.release li::marker{color:var(--green)}
+.links{display:flex;gap:8px 24px;flex-wrap:wrap}
+@media(max-width:740px){.release:has(video){grid-template-columns:minmax(0,1fr);gap:24px}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}"""
 EN = dict(lang="en", other="pt.html", other_name="Português", other_lang="pt-BR", video="en", title="GRIN: the desktop frog for video editors and AI agents",
  desc="A free, open source frog that watches your exports, remembers where you stopped and turns what you say into timeline markers.",
@@ -36,7 +53,7 @@ EN = dict(lang="en", other="pt.html", other_name="Português", other_lang="pt-BR
  alt="The GRIN window showing jobs, a project, the review tab and a question from an agent", install="Install", exe=f"<b>Windows, without Python:</b> download <code>GRIN-windows.zip</code> from the <a href=\"{R}/releases/latest\">latest release</a>, unzip it and open <code>grin.exe</code>. Voice notes are included.",
  need='<b>Python installation:</b> with <a href="https://www.python.org/downloads/">Python 3.10 or newer</a>, run these commands in a terminal:',
  voice="The part in brackets installs the speech recognizer. Leave it out if you would rather type your notes.", connect="Connect your AI agent", connect_p="Then ask it: “Read my GRIN notes and make a list of cuts.”",
- honest="What to expect from version 0.1", rows=[("Windows 11", "This is where GRIN was made."), ("macOS and Linux", "Written to work there, but nobody has tried it yet."),
+ honest="What we tested", rows=[("Windows 11", "This is where GRIN was made."), ("macOS and Linux", "Written to work there, but nobody has tried it yet."),
  ("DaVinci Resolve", "Tested EDL markers and folder monitoring in Free 21.1.1. Lua scripts lack file access there."), ("Premiere", "Tested XML markers in a new sequence and folder monitoring in Premiere Pro 2022.")],
  tell=f'Tried it? <a href="{R}/issues">Tell me what broke</a>.', never="What it will not do", never_p="GRIN does not delete, move or change your files, and it sends nothing anywhere. The speech model is downloaded once. An AI agent you connect can read your notes and may send them to its own company. And nothing blinks.",
  foot=f'Made by <a href="https://github.com/meunomenaoemarcelo">meunomenaoemarcelo</a> with Claude and Codex. <a href="{R}/blob/main/LICENSE">MIT license</a>. Not affiliated with Adobe, Blackmagic Design, Anthropic or OpenAI.', readme=R + "#readme")
@@ -53,13 +70,39 @@ PT = dict(lang="pt-BR", other="./", other_name="English", other_lang="en", video
  alt="A janela do GRIN com trabalhos, um projeto, a aba de revisão e uma pergunta de um agente", install="Instalar", exe=f"<b>Windows, sem Python:</b> baixe o <code>GRIN-windows.zip</code> da <a href=\"{R}/releases/latest\">última versão</a>, descompacte e abra o <code>grin.exe</code>. As notas de voz já vêm junto.",
  need='<b>Instalação com Python:</b> com <a href="https://www.python.org/downloads/">Python 3.10 ou mais novo</a>, rode no terminal:',
  voice="A parte entre colchetes instala o reconhecimento de fala. Tire se você prefere digitar as notas.", connect="Conectar a sua IA", connect_p="Depois peça: “Leia as minhas notas do GRIN e faça uma lista de cortes.”",
- honest="O que esperar da versão 0.1", rows=[("Windows 11", "É onde o GRIN foi feito."), ("macOS e Linux", "Escrito para funcionar lá, mas ninguém testou ainda."),
+ honest="O que testamos", rows=[("Windows 11", "É onde o GRIN foi feito."), ("macOS e Linux", "Escrito para funcionar lá, mas ninguém testou ainda."),
  ("DaVinci Resolve", "EDL e pasta vigiada testados na versão gratuita 21.1.1. Os scripts Lua não têm acesso a arquivos nessa versão."), ("Premiere", "Marcadores por XML em uma nova sequência e pasta vigiada testados no Premiere Pro 2022.")],
  tell=f'Testou? <a href="{R}/issues">Me conta o que quebrou</a>.', never="O que ele não faz", never_p="O GRIN não apaga, move nem muda os seus arquivos, e não envia nada para lugar nenhum. O modelo de voz é baixado uma vez. Uma IA que você conectar consegue ler as suas notas e pode enviá-las para a empresa dela. E nada pisca.",
  foot=f'Feito por <a href="https://github.com/meunomenaoemarcelo">meunomenaoemarcelo</a> com Claude e Codex. <a href="{R}/blob/main/LICENSE">Licença MIT</a>. Sem vínculo com Adobe, Blackmagic Design, Anthropic ou OpenAI.', readme=R + "/blob/main/README.pt-BR.md")
 
 
+def card(r, lang, ui):
+    tag = r["tag"]
+    date = r["date"][:10]
+    shown = "/".join(date.split("-")[::-1]) if lang == "pt" else date
+    changes = "".join(f"<li>{escape(s)}</li>" for s in r[lang])
+    download = (f"{R}/releases/download/{tag}/GRIN-windows.zip" if r["windows"]
+                else f"{R}/archive/refs/tags/{tag}.zip")
+    label = ui["windows" if r["windows"] else "source"]
+    base = f"media/grin-{tag}-{lang}"
+    video = ""
+    if all((ROOT / (base + ext)).is_file() for ext in (".mp4", ".jpg")):
+        video = f"""<video controls playsinline preload="none" poster="{base}.jpg"
+ aria-label="{ui['video'].format(tag)}" width="720" height="1280" src="{base}.mp4"></video>"""
+    title = escape(r["title"])
+    if tag not in title:
+        title = title.replace(tag[1:], tag) if tag[1:] in title else f"{title} · {tag}"
+    return f"""<article class="release" id="{tag}"><div>
+<time datetime="{date}">{shown}</time><h3>{title}</h3>
+<ul class="soft">{changes}</ul>
+<div class="links"><a href="{R}/releases/tag/{tag}">{ui['notes']}</a>
+<a href="{download}">{label} ↓</a></div></div>{video}</article>"""
+
+
 def page(d):
+    lang = d["video"]
+    ui = {k: pair[LANGUAGES.index(lang)] for k, pair in RELEASE_UI.items()}
+    cards = "\n".join(card(r, lang, ui) for r in releases)
     items = "\n".join(f"<div><h3>{a}</h3><p class=\"soft\">{b}</p></div>" for a, b in d["items"])
     rows = "\n".join(f"<tr><td>{a}</td><td class=\"soft\">{b}</td></tr>" for a, b in d["rows"])
     site = "https://meunomenaoemarcelo.github.io/grin-buddy/"
@@ -78,7 +121,7 @@ def page(d):
 </head>
 <body>
 <div class="page">
-<nav><a href="{d['other']}" lang="{d['other_lang']}" hreflang="{d['other_lang']}">{d['other_name']}</a><a href="{R}">GitHub</a></nav>
+<nav><a href="#releases">{ui['heading']}</a><a href="{d['other']}" lang="{d['other_lang']}" hreflang="{d['other_lang']}">{d['other_name']}</a><a href="{R}">GitHub</a></nav>
 <main>
 <div class="hero">
 <div>
@@ -100,7 +143,7 @@ def page(d):
 <section id="install"><h2>{d['install']}</h2>
 <p>{d['exe']}</p>
 <p>{d['need']}</p>
-<pre class="code">pip install "grin-buddy[voice] @ {R}/archive/refs/tags/v0.2.0.zip"
+<pre class="code">pip install "grin-buddy[voice] @ {R}/archive/refs/tags/{releases[0]['tag']}.zip"
 grin</pre>
 <p class="soft">{d['voice']}</p></section>
 <section><h2>{d['connect']}</h2>
@@ -111,6 +154,9 @@ codex mcp add grin -- grin mcp</pre>
 {rows}
 </table><p style="margin-top:20px">{d['tell']}</p></section>
 <section><h2>{d['never']}</h2><p>{d['never_p']}</p></section>
+<section id="releases"><h2>{ui['heading']}</h2>
+{cards}
+</section>
 </main>
 <footer><p>{d['foot']}</p></footer>
 </div>

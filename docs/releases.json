@@ -1,0 +1,60 @@
+[
+  {
+    "tag": "v0.2.0",
+    "title": "GRIN 0.2.0",
+    "date": "2026-12-17T20:15:53Z",
+    "windows": true,
+    "en": [
+      "GRIN can find 20 media apps locally. You choose which features to enable.",
+      "Turn review notes into Audacity labels and track HandBrakeCLI conversions by percentage.",
+      "An optional Blender script tells you when a render finishes or gets canceled."
+    ],
+    "pt": [
+      "O GRIN detecta 20 apps de mídia no computador. Você escolhe o que ativar.",
+      "Transforme notas em rótulos do Audacity e acompanhe a porcentagem das conversões no HandBrakeCLI.",
+      "Um script opcional do Blender avisa quando o render termina ou é cancelado."
+    ]
+  },
+  {
+    "tag": "v0.1.2",
+    "title": "GRIN v0.1.2",
+    "date": "2026-12-17T18:21:45Z",
+    "windows": true,
+    "en": [
+      "Premiere XML now specifies square pixels.",
+      "We verified markers at 24 fps and watched exports in Premiere Pro 2022 and Resolve Free 21.1.1."
+    ],
+    "pt": [
+      "O XML do Premiere agora indica pixels quadrados.",
+      "Testamos marcadores a 24 fps e o monitoramento de exports no Premiere Pro 2022 e no Resolve Free 21.1.1."
+    ]
+  },
+  {
+    "tag": "v0.1.1",
+    "title": "GRIN 0.1.1",
+    "date": "2026-12-17T18:01:52Z",
+    "windows": true,
+    "en": [
+      "On Windows, unzip GRIN and run it without installing Python.",
+      "GRIN warns you if the keyboard shortcut is unavailable."
+    ],
+    "pt": [
+      "No Windows, descompacte o GRIN e abra sem instalar Python.",
+      "O GRIN avisa se o atalho de teclado estiver indisponível."
+    ]
+  },
+  {
+    "tag": "v0.1.0",
+    "title": "GRIN 0.1.0",
+    "date": "2026-12-17T17:26:49Z",
+    "windows": false,
+    "en": [
+      "The first public release tracks exports and remembers where you stopped.",
+      "Turn voice notes into timeline markers and share them with your AI agent."
+    ],
+    "pt": [
+      "A primeira versão pública acompanha exports e lembra onde você parou.",
+      "Transforme notas de voz em marcadores na timeline e compartilhe as notas com sua IA."
+    ]
+  }
+]
