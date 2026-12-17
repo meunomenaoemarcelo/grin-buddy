@@ -11,7 +11,7 @@
 
 O GRIN é um sapinho que fica no canto da tela. Ele faz quatro coisas:
 
-- **Vigia os seus exports.** Mostra o andamento e avisa quando o vídeo acaba ou dá erro.
+- **Vigia os seus exports.** Avisa quando um arquivo estabiliza e mostra o progresso informado por comandos.
 - **Lembra dos seus projetos.** Solte a pasta do projeto no sapo e ela vira um *cartucho*. Quando você ejeta, ele pergunta onde você parou. Na próxima vez, ele te conta.
 - **Transforma a sua fala em marcador.** Assista ao corte, diga "esse plano tá longo" e exporte as notas com os tempos em EDL, XML ou CSV.
 - **Dá à sua IA um lugar para falar com você.** Claude Code, Codex ou outro agente pode mostrar o que está fazendo, perguntar antes de continuar e ler as suas notas.
@@ -49,7 +49,7 @@ Esta é a versão 0.1. Prefiro dizer o que falta a deixar você descobrir.
 | macOS e Linux | Escrito para funcionar lá, mas ninguém testou ainda. Sem atalho, arrastar ou notificação |
 | ffmpeg, Blender e scripts, com `grin run` | Andamento em % |
 | Render no Resolve Free 21.1.1 | A pasta vigiada indicou andamento e conclusão de um MP4. O GRIN Watch Renders não conseguiu gravar a porcentagem |
-| Exportação no Premiere Pro 2022 | A pasta vigiada indicou andamento e conclusão de um AVI, sem porcentagem. Media Encoder ainda não testado |
+| Exportação no Premiere Pro 2022 | A pasta vigiada indicou andamento e conclusão de um AVI, sem porcentagem. Fila do Media Encoder sem teste real |
 | Marcadores no Resolve Free 21.1.1 | O EDL importou os dois textos nos quadros 60 e 246 a 24 fps. O GRIN Import Markers não conseguiu ler a revisão |
 | Marcadores no Premiere Pro 2022 | O XML criou uma sequência com os dois textos nos quadros 60 e 246 a 24 fps |
 
@@ -57,13 +57,49 @@ Se você testar algo da tabela que diz "ainda não", [abra uma issue](https://gi
 
 ## Adaptadores opcionais no branch `adaptativo`
 
-Na pasta deste branch, use `python -m grin`. O pacote da versão 0.1.2 publicada não contém este MVP.
+Na pasta deste branch, use `python -m grin`. O pacote da versão 0.1.2 publicada não contém estes adaptadores.
 
-| Ensaio no Windows | Resultado |
-|---|---|
-| Audacity 3.7.9 | Importação e reexportação de dois pontos em 1,250 s e 3,750 s com acentos |
-| HandBrakeCLI 1.11.2 | Vídeo de 8 s, duas passagens, erro de entrada e cancelamento por Ctrl+C |
-| Blender 5.2.3 LTS | Eventos em segundo plano para quadro, animação (1, 3 e 5) e Ctrl+C. Nenhum evento após desativar |
+Em `/apps` → **Pastas de saída e notas**, escolha o app. **Escolher pasta** guarda uma pasta local por app em `watches.json`. O sapo vigia essa pasta sempre que estiver aberto. **Parar de vigiar** revoga essa escolha. **Exportar última revisão** cria uma cópia das notas em uma subpasta nova de `exports` do GRIN. O XML do Premiere inclui o caminho local do vídeo. Exportar notas não ativa a vigilância.
+
+O nível básico reúne detecção manual, filtro de arquivos e notas legíveis de uma revisão de vídeo. Os campos de documento, camada, prancheta, foto e classificação ficam para preenchimento manual. Confira o início da sessão antes de usar o timecode sem drop-frame. O GRIN não converte segundos em compassos.
+
+**Testado de verdade** indica um ensaio anterior no Windows da função descrita. **Testado com arquivo de exemplo** cobre os testes locais do GRIN sem validar o aplicativo. Final Cut Pro e Logic Pro exigem Mac. Para Avid, CapCut e Pro Tools, as APIs restritas limitam a integração à pasta e à leitura externa.
+
+| Aplicativo | Validação | O que foi conferido |
+|---|---|---|
+| Premiere Pro | testado de verdade | XML e AVI, Premiere 2022 |
+| After Effects | testado com arquivo de exemplo | EXR, quadros e log simulado de aerender |
+| Media Encoder | testado com arquivo de exemplo | MP4 e notas em segundos |
+| DaVinci Resolve | testado de verdade | EDL e MP4, Free 21.1.1 |
+| Final Cut Pro | testado com arquivo de exemplo | MP4 e quadros desde zero |
+| Avid Media Composer | testado com arquivo de exemplo | MP4 e TC inicial da revisão |
+| CapCut | testado com arquivo de exemplo | Detecção local, MP4 e segundos |
+| Photoshop | testado com arquivo de exemplo | PNG e lista por camada |
+| Lightroom Classic | testado com arquivo de exemplo | Detecção local, JPEG e campos de ID e classificação |
+| Illustrator | testado com arquivo de exemplo | SVG e lista por prancheta |
+| Audition | testado com arquivo de exemplo | WAV e segundos |
+| Pro Tools | testado com arquivo de exemplo | WAV e TC inicial da revisão |
+| Logic Pro | testado com arquivo de exemplo | WAV e segundos |
+| Ableton Live | testado com arquivo de exemplo | WAV e segundos |
+| REAPER | testado com arquivo de exemplo | WAV e segundos |
+| Audacity | testado de verdade | TXT importado e reexportado em 3.7.9 |
+| Blender | testado de verdade | Quadro, animação e cancelamento em 5.2.3 LTS |
+| Cinema 4D | testado com arquivo de exemplo | EXR e quadros desde zero |
+| OBS Studio | testado com arquivo de exemplo | MP4 e eventos simulados de gravação |
+| HandBrake | testado de verdade | CLI 1.11.2, duas passagens, falha e cancelamento |
+
+```powershell
+python -m grin apps --catalog
+python -m grin apps --watch reaper "D:\Exports"
+python -m grin apps --notes reaper
+python -m grin apps --unwatch reaper
+```
+
+Use apenas pastas locais, sem montagens de rede. O GRIN ignora arquivos antigos até mudarem. Após 20 s sem mudanças e um teste de abertura, **Arquivo estável** vale para um único arquivo. Uma pausa pode gerar um falso aviso. A pasta não identifica quem gravou, nem garante sucesso ou fim de uma sequência. Evite combinar uma ponte e a pasta para a mesma saída. A pasta geral de `/watch` é independente.
+
+- **After Effects** — Ao iniciar `aerender` por `grin run --`, o leitor experimental usa contadores explícitos de quadros e duração. O código de saída determina o resultado do processo.
+- **OBS Studio** — Ative a função extra, consulte `python -m grin apps --obs` e adicione esse arquivo manualmente em *Tools > Scripts* com Python configurado. Ele comunica início, pausa, retomada e parada localmente. A parada não comprova a integridade da gravação. Para remover, retire o script nessa janela e desative a função no GRIN.
+- **Resolve** — Só use `/resolve` se quiser instalar os dois scripts. Para remover, feche o Resolve e retire `GRIN Import Markers.lua` e `GRIN Watch Renders.lua` da pasta `Fusion/Scripts/Utility` do usuário.
 
 No sapo, abra `/apps`. Procure aplicativos ou escolha à mão, marque as funções desejadas e clique em **Ativar selecionados**. Use **Desativar** na mesma tela para interromper os avisos. Os trabalhos em andamento continuam no programa. A busca consulta nomes locais, pastas convencionais e PATH. `python -m grin apps` só lista pistas, sem guardar o inventário nem executar programas.
 

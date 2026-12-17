@@ -11,7 +11,7 @@
 
 GRIN is a small frog that sits in the corner of your screen. It does four things:
 
-- **Watches your exports.** It shows progress and tells you when a video is done or failed.
+- **Watches your exports.** It reports stable files and shows progress from commands.
 - **Remembers your projects.** Drop a project folder on the frog and it becomes a *cartridge*. When you eject it, GRIN asks where you stopped. Next time, it tells you.
 - **Turns your voice into markers.** Watch a cut, say "this shot is too long", and export timed notes as EDL, XML or CSV.
 - **Gives your AI agent a place to talk to you.** Claude Code, Codex or any other agent can show what it is doing, ask before it goes on, and read your review notes.
@@ -49,7 +49,7 @@ This is version 0.1. I would rather tell you what is missing than let you find o
 | macOS, Linux | Written to work there, but nobody has tried it yet. No hotkey, file drop or notifications |
 | ffmpeg, Blender and scripts, through `grin run` | Progress in % |
 | Resolve Free 21.1.1 renders | Folder monitoring detected an MP4 export in progress and its completion. GRIN Watch Renders could not write the percentage |
-| Premiere Pro 2022 exports | Folder monitoring detected an AVI export in progress and its completion, without a percentage. Media Encoder remains untested |
+| Premiere Pro 2022 exports | Folder monitoring detected an AVI export in progress and its completion, without a percentage. The Media Encoder queue remains untested |
 | Resolve Free 21.1.1 markers | EDL import preserved both labels at frames 60 and 246 at 24 fps. GRIN Import Markers could not read the review |
 | Premiere Pro 2022 markers | XML import created a sequence with both labels at frames 60 and 246 at 24 fps |
 
@@ -59,11 +59,47 @@ If you try something from this table that says "not yet", please [open an issue]
 
 Run `python -m grin` from this checkout. The published 0.1.2 release predates these features.
 
-| Windows test | Result |
-|---|---|
-| Audacity 3.7.9 | Imported and re-exported two point labels at 1.250 s and 3.750 s with accented text |
-| HandBrakeCLI 1.11.2 | Eight-second video, two passes, missing input and Ctrl+C cancellation |
-| Blender 5.2.3 LTS | Background events for a still, animation (1, 3 and 5) and Ctrl+C. No events after disabling |
+Open `/apps` → **Export folders and notes** and select an app. **Choose folder** saves one local folder per app in `watches.json`. The frog watches it whenever it runs. **Stop watching** revokes that choice. **Export last review** writes notes to a fresh subfolder under GRIN’s `exports`. Premiere XML includes the local video path. Exporting notes leaves folder settings unchanged.
+
+Every profile offers on-demand detection, an output filter and readable notes from a video review. Fill in documents, layers, artboards, photo IDs and ratings by hand. Check the session offset before using non-drop timecode. Seconds are independent of musical bars.
+
+**Tested in app** refers to earlier Windows tests of the listed feature. **Tested with a sample file** covers GRIN alone. Final Cut Pro and Logic Pro require a Mac. Restricted APIs limit Avid, CapCut and Pro Tools to folders and external notes.
+
+| Application | Validation | Scope |
+|---|---|---|
+| Premiere Pro | tested in app | XML and AVI, Premiere 2022 |
+| After Effects | tested with a sample file | EXR, frames and simulated aerender log |
+| Media Encoder | tested with a sample file | MP4 and notes in seconds |
+| DaVinci Resolve | tested in app | EDL and MP4, Free 21.1.1 |
+| Final Cut Pro | tested with a sample file | MP4 and zero-based frames |
+| Avid Media Composer | tested with a sample file | MP4 and review start timecode |
+| CapCut | tested with a sample file | Local detection, MP4 and seconds |
+| Photoshop | tested with a sample file | PNG and layer checklist |
+| Lightroom Classic | tested with a sample file | Local detection, JPEG, ID and rating fields |
+| Illustrator | tested with a sample file | SVG and artboard checklist |
+| Audition | tested with a sample file | WAV and seconds |
+| Pro Tools | tested with a sample file | WAV and review start timecode |
+| Logic Pro | tested with a sample file | WAV and seconds |
+| Ableton Live | tested with a sample file | WAV and seconds |
+| REAPER | tested with a sample file | WAV and seconds |
+| Audacity | tested in app | TXT imported and re-exported in 3.7.9 |
+| Blender | tested in app | Still, animation and cancellation in 5.2.3 LTS |
+| Cinema 4D | tested with a sample file | EXR and zero-based frames |
+| OBS Studio | tested with a sample file | MP4 and simulated recording events |
+| HandBrake | tested in app | CLI 1.11.2, two passes, failure and cancellation |
+
+```powershell
+python -m grin apps --catalog
+python -m grin apps --watch reaper "D:\Exports"
+python -m grin apps --notes reaper
+python -m grin apps --unwatch reaper
+```
+
+Choose local folders only, avoiding network mounts. Existing files are ignored until they change. After 20 seconds without changes and a readability check, **File stable** describes a single file. Pauses can trigger false alerts. A folder cannot identify the writer or confirm success or the end of an image sequence. Avoid monitoring the same output via a bridge and folder together. General `/watch` folders remain independent.
+
+- **After Effects** — For `aerender` launched via `grin run --`, an experimental reader uses explicit duration and frame counters. The exit code determines the process result.
+- **OBS Studio** — Enable the extra feature, run `python -m grin apps --obs` and manually add that file under *Tools > Scripts* with Python configured. It reports recording start, pause, resume and stop locally. A stop event cannot confirm recording integrity. Remove the script in that window and disable the feature in GRIN to uninstall.
+- **Resolve** — Use `/resolve` only to install the two optional scripts. To remove them, close Resolve and remove `GRIN Import Markers.lua` and `GRIN Watch Renders.lua` from the user’s `Fusion/Scripts/Utility` folder.
 
 Open `/apps` on the frog. Find apps or choose manually, check the features you want and click **Enable selected**. Use **Disable** there to stop reporting. Jobs already running continue in the host. Discovery checks local app names, standard folders and PATH. `python -m grin apps` lists hints without saving an inventory or starting programs.
 
