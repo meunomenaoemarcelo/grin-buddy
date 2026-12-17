@@ -29,7 +29,7 @@ It runs on your computer. There is no account, no telemetry and no API key.
 **With Python.** You need [Python 3.10 or newer](https://www.python.org/downloads/). In a terminal:
 
 ```
-pip install "grin-buddy[voice] @ https://github.com/meunomenaoemarcelo/grin-buddy/archive/refs/tags/v0.1.1.zip"
+pip install "grin-buddy[voice] @ https://github.com/meunomenaoemarcelo/grin-buddy/archive/refs/tags/v0.1.2.zip"
 grin
 ```
 
@@ -48,10 +48,10 @@ This is version 0.1. I would rather tell you what is missing than let you find o
 | Windows 11 | Developed and tested here |
 | macOS, Linux | Written to work there, but nobody has tried it yet. No hotkey, file drop or notifications |
 | ffmpeg, Blender and scripts, through `grin run` | Progress in % |
-| DaVinci Resolve render progress | GRIN Watch Renders reported 40% and completion with a simulated queue in Resolve 21.1.1’s Lua interpreter. A real render is still untested |
-| Premiere, Media Encoder and any other editor | "Exporting" and "done", by watching your export folder. No %, because they do not publish it |
-| Markers in Resolve | EDL export tested at 24 fps. GRIN Import Markers skipped duplicates on a simulated timeline. Both import methods still need testing inside Resolve |
-| Markers in Premiere | By XML, which opens as a new sequence. Not yet tried inside Premiere |
+| Resolve Free 21.1.1 renders | Folder monitoring detected an MP4 export in progress and its completion. GRIN Watch Renders could not write the percentage |
+| Premiere Pro 2022 exports | Folder monitoring detected an AVI export in progress and its completion, without a percentage. Media Encoder remains untested |
+| Resolve Free 21.1.1 markers | EDL import preserved both labels at frames 60 and 246 at 24 fps. GRIN Import Markers could not read the review |
+| Premiere Pro 2022 markers | XML import created a sequence with both labels at frames 60 and 246 at 24 fps |
 
 If you try something from this table that says "not yet", please [open an issue](https://github.com/meunomenaoemarcelo/grin-buddy/issues) and say how it went.
 
@@ -66,14 +66,14 @@ grin run -- ffmpeg -i cut.mov -c:v libx264 cut.mp4
 grin run --name "Title render" -- blender -b title.blend -s 1 -e 240 -a
 ```
 
-**DaVinci Resolve.** Type `/resolve` once and restart Resolve. Then choose *Workspace > Scripts > GRIN Watch Renders*. It only reads the render queue.
+**DaVinci Resolve.** Use `/watch` before exporting. In Resolve Free 21.1.1 the scripts installed by `/resolve` lack Lua file access. Use the EDL for markers.
 
 **Review.** Type `/review` and choose an mp4. Speak while you watch. You can pause, go back and change the speed: each note keeps the right time. Check the text, then save. You get:
 
 | File | For |
 |---|---|
 | `markers-premiere.xml` | Premiere: *File > Import* |
-| `markers-resolve.edl` | Resolve: *Timeline > Import > Timeline Markers from EDL*. Alternatively, *GRIN Import Markers* reads the latest saved review directly |
+| `markers-resolve.edl` | In the Media Pool, right-click the timeline and choose *Timelines > Import > Timeline Markers from EDL* |
 | `markers.csv` | Spreadsheets and other editors |
 | `notes.md`, `review.json`, `frames/` | You and your AI agent |
 

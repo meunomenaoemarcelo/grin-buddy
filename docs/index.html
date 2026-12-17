@@ -50,7 +50,7 @@ footer{border-top:1px solid var(--line);padding-top:24px;color:var(--soft);font-
 <video controls playsinline preload="none" poster="media/poster-en.jpg" aria-label="One-minute video: GRIN introduces itself" width="720" height="1280" src="media/grin-en.mp4"></video>
 </div>
 <section><h2>What it does</h2><div class="two">
-<div><h3>Tells you when the export is done</h3><p class="soft">Go make coffee. ffmpeg, Blender, scripts and Resolve show a percentage. Premiere and the others show when they finish.</p></div>
+<div><h3>Tells you when the export is done</h3><p class="soft">Go make coffee. ffmpeg, Blender and scripts show a percentage. GRIN tells you when files in watched folders stop growing.</p></div>
 <div><h3>Remembers where you stopped</h3><p class="soft">Drop a project folder on the frog. When you eject it, GRIN asks where you stopped and tells you next time.</p></div>
 <div><h3>Turns your voice into markers</h3><p class="soft">Watch your cut and say “this shot is too long”. The note lands at that moment, even if you pause or go back.</p></div>
 <div><h3>Gives your AI a place to talk</h3><p class="soft">Claude Code, Codex and others can show what they are doing, ask you a question with buttons, and read your notes.</p></div>
@@ -59,7 +59,7 @@ footer{border-top:1px solid var(--line);padding-top:24px;color:var(--soft);font-
 <section id="install"><h2>Install</h2>
 <p><b>Windows, without Python:</b> download <code>GRIN-windows.zip</code> from the <a href="https://github.com/meunomenaoemarcelo/grin-buddy/releases/latest">latest release</a>, unzip it and open <code>grin.exe</code>. Voice notes are included.</p>
 <p><b>Python installation:</b> with <a href="https://www.python.org/downloads/">Python 3.10 or newer</a>, run these commands in a terminal:</p>
-<pre class="code">pip install "grin-buddy[voice] @ https://github.com/meunomenaoemarcelo/grin-buddy/archive/refs/tags/v0.1.1.zip"
+<pre class="code">pip install "grin-buddy[voice] @ https://github.com/meunomenaoemarcelo/grin-buddy/archive/refs/tags/v0.1.2.zip"
 grin</pre>
 <p class="soft">The part in brackets installs the speech recognizer. Leave it out if you would rather type your notes.</p></section>
 <section><h2>Connect your AI agent</h2>
@@ -69,8 +69,8 @@ codex mcp add grin -- grin mcp</pre>
 <section><h2>What to expect from version 0.1</h2><table>
 <tr><td>Windows 11</td><td class="soft">This is where GRIN was made.</td></tr>
 <tr><td>macOS and Linux</td><td class="soft">Written to work there, but nobody has tried it yet.</td></tr>
-<tr><td>DaVinci Resolve</td><td class="soft">Made to work with the free version too, from a script inside Resolve. Not yet tried in a real render.</td></tr>
-<tr><td>Premiere</td><td class="soft">Markers arrive as a new sequence, not yet tried inside Premiere. Exports show no percentage.</td></tr>
+<tr><td>DaVinci Resolve</td><td class="soft">Tested EDL markers and folder monitoring in Free 21.1.1. Lua scripts lack file access there.</td></tr>
+<tr><td>Premiere</td><td class="soft">Tested XML markers in a new sequence and folder monitoring in Premiere Pro 2022.</td></tr>
 </table><p style="margin-top:20px">Tried it? <a href="https://github.com/meunomenaoemarcelo/grin-buddy/issues">Tell me what broke</a>.</p></section>
 <section><h2>What it will not do</h2><p>GRIN does not delete, move or change your files, and it sends nothing anywhere. The speech model is downloaded once. An AI agent you connect can read your notes and may send them to its own company. And nothing blinks.</p></section>
 </main>

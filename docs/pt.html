@@ -50,7 +50,7 @@ footer{border-top:1px solid var(--line);padding-top:24px;color:var(--soft);font-
 <video controls playsinline preload="none" poster="media/poster-pt.jpg" aria-label="Vídeo de um minuto: o GRIN se apresenta" width="720" height="1280" src="media/grin-pt.mp4"></video>
 </div>
 <section><h2>O que ele faz</h2><div class="two">
-<div><h3>Avisa quando o export acaba</h3><p class="soft">Vai fazer um café. ffmpeg, Blender, scripts e Resolve mostram a porcentagem. O Premiere e os outros mostram quando terminam.</p></div>
+<div><h3>Avisa quando o export acaba</h3><p class="soft">Vai fazer um café. ffmpeg, Blender e scripts mostram a porcentagem. Nas pastas vigiadas, o GRIN avisa quando o arquivo para de crescer.</p></div>
 <div><h3>Lembra onde você parou</h3><p class="soft">Solte a pasta do projeto no sapo. Quando você ejeta, o GRIN pergunta onde você parou e te conta na próxima vez.</p></div>
 <div><h3>Transforma a fala em marcador</h3><p class="soft">Assista ao corte e diga “esse plano tá longo”. A nota cai naquele momento, mesmo se você pausar ou voltar.</p></div>
 <div><h3>Dá à sua IA um lugar para falar</h3><p class="soft">Claude Code, Codex e outros mostram o que estão fazendo, fazem perguntas com botões e leem as suas notas.</p></div>
@@ -59,7 +59,7 @@ footer{border-top:1px solid var(--line);padding-top:24px;color:var(--soft);font-
 <section id="install"><h2>Instalar</h2>
 <p><b>Windows, sem Python:</b> baixe o <code>GRIN-windows.zip</code> da <a href="https://github.com/meunomenaoemarcelo/grin-buddy/releases/latest">última versão</a>, descompacte e abra o <code>grin.exe</code>. As notas de voz já vêm junto.</p>
 <p><b>Instalação com Python:</b> com <a href="https://www.python.org/downloads/">Python 3.10 ou mais novo</a>, rode no terminal:</p>
-<pre class="code">pip install "grin-buddy[voice] @ https://github.com/meunomenaoemarcelo/grin-buddy/archive/refs/tags/v0.1.1.zip"
+<pre class="code">pip install "grin-buddy[voice] @ https://github.com/meunomenaoemarcelo/grin-buddy/archive/refs/tags/v0.1.2.zip"
 grin</pre>
 <p class="soft">A parte entre colchetes instala o reconhecimento de fala. Tire se você prefere digitar as notas.</p></section>
 <section><h2>Conectar a sua IA</h2>
@@ -69,8 +69,8 @@ codex mcp add grin -- grin mcp</pre>
 <section><h2>O que esperar da versão 0.1</h2><table>
 <tr><td>Windows 11</td><td class="soft">É onde o GRIN foi feito.</td></tr>
 <tr><td>macOS e Linux</td><td class="soft">Escrito para funcionar lá, mas ninguém testou ainda.</td></tr>
-<tr><td>DaVinci Resolve</td><td class="soft">Feito para funcionar também na versão grátis, por um script dentro do Resolve. Ainda não testado em um render real.</td></tr>
-<tr><td>Premiere</td><td class="soft">Os marcadores chegam em uma sequência nova, ainda não testada dentro do Premiere. O export não mostra porcentagem.</td></tr>
+<tr><td>DaVinci Resolve</td><td class="soft">EDL e pasta vigiada testados na versão gratuita 21.1.1. Os scripts Lua não têm acesso a arquivos nessa versão.</td></tr>
+<tr><td>Premiere</td><td class="soft">Marcadores por XML em uma nova sequência e pasta vigiada testados no Premiere Pro 2022.</td></tr>
 </table><p style="margin-top:20px">Testou? <a href="https://github.com/meunomenaoemarcelo/grin-buddy/issues">Me conta o que quebrou</a>.</p></section>
 <section><h2>O que ele não faz</h2><p>O GRIN não apaga, move nem muda os seus arquivos, e não envia nada para lugar nenhum. O modelo de voz é baixado uma vez. Uma IA que você conectar consegue ler as suas notas e pode enviá-las para a empresa dela. E nada pisca.</p></section>
 </main>

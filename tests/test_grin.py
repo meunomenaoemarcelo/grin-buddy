@@ -173,6 +173,7 @@ class Markers(Base):
         self.assertEqual([(m.find("in").text, m.find("comment").text) for m in seq.findall("marker")],
                          [("36", "céu <claro> & frio"), ("48", "=SUM(1) | depois")])
         self.assertTrue(seq.find(".//pathurl").text.startswith("file:///"))
+        self.assertEqual([p.text for p in seq.findall(".//pixelaspectratio")], ["square", "square"])
         edl = (out / "markers-resolve.edl").read_text("utf-8")
         self.assertIn("01:00:01:12 01:00:01:13", edl)
         self.assertIn("|M:=SUM(1) / depois |D:1", edl)
@@ -340,7 +341,12 @@ class Small(Base):
     def test_resolve_install(self):
         with self.assertRaises(ValueError):
             resolve_setup.install(self.dir / "missing")
-        names = {p.name for p in resolve_setup.install(self.dir)}
+        paths = resolve_setup.install(self.dir)
+        names = {p.name for p in paths}
+        for path in paths:
+            script = path.read_text("utf-8")
+            self.assertNotIn("@resolve_", script)
+            self.assertIn("markers-resolve.edl" if "Import" in path.name else "/watch", script)
         self.assertEqual(names, {"GRIN Watch Renders.lua", "GRIN Import Markers.lua"})
 
 

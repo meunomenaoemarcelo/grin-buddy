@@ -72,7 +72,9 @@ def premiere_xml(notes, fps, video, duration, width=1920, height=1080):
     marks = "".join(
         f"<marker><name>{escape(clean(n['text'])[:60])}</name><comment>{escape(clean(n['text']))}</comment>"
         f"<in>{frame(n['t'], fps)}</in><out>-1</out></marker>" for n in notes)
-    size = f"<width>{int(width)}</width><height>{int(height)}</height>"
+    # Premiere 2022 otherwise defaults to a PAL aspect ratio even for HD footage.
+    size = (f"<width>{int(width)}</width><height>{int(height)}</height>"
+            "<pixelaspectratio>square</pixelaspectratio>")
 
     def clip(id, inside):
         return (f'<clipitem id="{id}"><name>{name}</name><duration>{total}</duration>{tempo}<start>0</start>'

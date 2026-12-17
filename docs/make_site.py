@@ -29,7 +29,7 @@ EN = dict(lang="en", other="pt.html", other_name="Português", other_lang="pt-BR
  lead="GRIN sits in the corner of your screen. It watches your exports, remembers where you stopped, and turns what you say about a cut into markers on the timeline.",
  get="Install GRIN", code="See the code", free="Free, open source, and it runs on your computer. No account.", video_label="One-minute video: GRIN introduces itself",
  does="What it does", items=[
- ("Tells you when the export is done", "Go make coffee. ffmpeg, Blender, scripts and Resolve show a percentage. Premiere and the others show when they finish."),
+ ("Tells you when the export is done", "Go make coffee. ffmpeg, Blender and scripts show a percentage. GRIN tells you when files in watched folders stop growing."),
  ("Remembers where you stopped", "Drop a project folder on the frog. When you eject it, GRIN asks where you stopped and tells you next time."),
  ("Turns your voice into markers", "Watch your cut and say “this shot is too long”. The note lands at that moment, even if you pause or go back."),
  ("Gives your AI a place to talk", "Claude Code, Codex and others can show what they are doing, ask you a question with buttons, and read your notes.")],
@@ -37,7 +37,7 @@ EN = dict(lang="en", other="pt.html", other_name="Português", other_lang="pt-BR
  need='<b>Python installation:</b> with <a href="https://www.python.org/downloads/">Python 3.10 or newer</a>, run these commands in a terminal:',
  voice="The part in brackets installs the speech recognizer. Leave it out if you would rather type your notes.", connect="Connect your AI agent", connect_p="Then ask it: “Read my GRIN notes and make a list of cuts.”",
  honest="What to expect from version 0.1", rows=[("Windows 11", "This is where GRIN was made."), ("macOS and Linux", "Written to work there, but nobody has tried it yet."),
- ("DaVinci Resolve", "Made to work with the free version too, from a script inside Resolve. Not yet tried in a real render."), ("Premiere", "Markers arrive as a new sequence, not yet tried inside Premiere. Exports show no percentage.")],
+ ("DaVinci Resolve", "Tested EDL markers and folder monitoring in Free 21.1.1. Lua scripts lack file access there."), ("Premiere", "Tested XML markers in a new sequence and folder monitoring in Premiere Pro 2022.")],
  tell=f'Tried it? <a href="{R}/issues">Tell me what broke</a>.', never="What it will not do", never_p="GRIN does not delete, move or change your files, and it sends nothing anywhere. The speech model is downloaded once. An AI agent you connect can read your notes and may send them to its own company. And nothing blinks.",
  foot=f'Made by <a href="https://github.com/meunomenaoemarcelo">meunomenaoemarcelo</a> with Claude and Codex. <a href="{R}/blob/main/LICENSE">MIT license</a>. Not affiliated with Adobe, Blackmagic Design, Anthropic or OpenAI.', readme=R + "#readme")
 PT = dict(lang="pt-BR", other="./", other_name="English", other_lang="en", video="pt", title="GRIN: o sapinho que ajuda editores de vídeo e IAs",
@@ -46,7 +46,7 @@ PT = dict(lang="pt-BR", other="./", other_name="English", other_lang="en", video
  lead="O GRIN fica no canto da tela. Ele vigia os seus exports, lembra onde você parou e transforma o que você fala sobre o corte em marcadores na timeline.",
  get="Instalar o GRIN", code="Ver o código", free="Grátis, open source e roda no seu computador. Sem conta.", video_label="Vídeo de um minuto: o GRIN se apresenta",
  does="O que ele faz", items=[
- ("Avisa quando o export acaba", "Vai fazer um café. ffmpeg, Blender, scripts e Resolve mostram a porcentagem. O Premiere e os outros mostram quando terminam."),
+ ("Avisa quando o export acaba", "Vai fazer um café. ffmpeg, Blender e scripts mostram a porcentagem. Nas pastas vigiadas, o GRIN avisa quando o arquivo para de crescer."),
  ("Lembra onde você parou", "Solte a pasta do projeto no sapo. Quando você ejeta, o GRIN pergunta onde você parou e te conta na próxima vez."),
  ("Transforma a fala em marcador", "Assista ao corte e diga “esse plano tá longo”. A nota cai naquele momento, mesmo se você pausar ou voltar."),
  ("Dá à sua IA um lugar para falar", "Claude Code, Codex e outros mostram o que estão fazendo, fazem perguntas com botões e leem as suas notas.")],
@@ -54,7 +54,7 @@ PT = dict(lang="pt-BR", other="./", other_name="English", other_lang="en", video
  need='<b>Instalação com Python:</b> com <a href="https://www.python.org/downloads/">Python 3.10 ou mais novo</a>, rode no terminal:',
  voice="A parte entre colchetes instala o reconhecimento de fala. Tire se você prefere digitar as notas.", connect="Conectar a sua IA", connect_p="Depois peça: “Leia as minhas notas do GRIN e faça uma lista de cortes.”",
  honest="O que esperar da versão 0.1", rows=[("Windows 11", "É onde o GRIN foi feito."), ("macOS e Linux", "Escrito para funcionar lá, mas ninguém testou ainda."),
- ("DaVinci Resolve", "Feito para funcionar também na versão grátis, por um script dentro do Resolve. Ainda não testado em um render real."), ("Premiere", "Os marcadores chegam em uma sequência nova, ainda não testada dentro do Premiere. O export não mostra porcentagem.")],
+ ("DaVinci Resolve", "EDL e pasta vigiada testados na versão gratuita 21.1.1. Os scripts Lua não têm acesso a arquivos nessa versão."), ("Premiere", "Marcadores por XML em uma nova sequência e pasta vigiada testados no Premiere Pro 2022.")],
  tell=f'Testou? <a href="{R}/issues">Me conta o que quebrou</a>.', never="O que ele não faz", never_p="O GRIN não apaga, move nem muda os seus arquivos, e não envia nada para lugar nenhum. O modelo de voz é baixado uma vez. Uma IA que você conectar consegue ler as suas notas e pode enviá-las para a empresa dela. E nada pisca.",
  foot=f'Feito por <a href="https://github.com/meunomenaoemarcelo">meunomenaoemarcelo</a> com Claude e Codex. <a href="{R}/blob/main/LICENSE">Licença MIT</a>. Sem vínculo com Adobe, Blackmagic Design, Anthropic ou OpenAI.', readme=R + "/blob/main/README.pt-BR.md")
 
@@ -100,7 +100,7 @@ def page(d):
 <section id="install"><h2>{d['install']}</h2>
 <p>{d['exe']}</p>
 <p>{d['need']}</p>
-<pre class="code">pip install "grin-buddy[voice] @ {R}/archive/refs/tags/v0.1.1.zip"
+<pre class="code">pip install "grin-buddy[voice] @ {R}/archive/refs/tags/v0.1.2.zip"
 grin</pre>
 <p class="soft">{d['voice']}</p></section>
 <section><h2>{d['connect']}</h2>

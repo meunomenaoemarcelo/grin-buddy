@@ -8,6 +8,12 @@ local scripts = os.getenv("GRIN_SCRIPTS") or (here .. "../grin/resolve/")
 local env = setmetatable({}, { __index = getfenv() })
 local function play(name) setfenv(assert(loadfile(scripts .. name)), env)() end
 
+-- Resolve Free 21.1.1 has no Lua file I/O.
+env.io = false
+play("GRIN Import Markers.lua")
+play("GRIN Watch Renders.lua")
+env.io = nil
+
 local steps = { { JobStatus = "Ready" }, { JobStatus = "Rendering", CompletionPercentage = 40, EstimatedTimeRemainingInMs = 61500 },
   { JobStatus = "Complete", CompletionPercentage = 100, TimeTakenToRenderInMs = 9000 } }
 local at, log = 0, {}

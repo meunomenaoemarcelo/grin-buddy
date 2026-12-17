@@ -305,7 +305,17 @@ class Handler(BaseHTTPRequestHandler):
     def do_POST(self):
         if not self.allowed({}):
             self.close_connection = True
-            return self.reply(403, error="Open the review from GRIN")
+            self.reply(403, error="Open the review from GRIN")
+            # Windows can reset the connection before the client sees the 403
+            # if the POST body is still arriving. Discard only small bodies.
+            length = self.headers.get("Content-Length", "")
+            if re.fullmatch(r"[0-9]{1,4}", length):
+                self.connection.settimeout(0.2)
+                try:
+                    self.rfile.read(int(length))
+                except OSError:
+                    pass
+            return
         try:
             length = int(self.headers.get("Content-Length", "-1"))
             if not 0 <= length <= LIMIT:
