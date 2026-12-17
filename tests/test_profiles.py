@@ -6,6 +6,7 @@ import runpy
 import sys
 import tempfile
 import unittest
+from tkhelp import new_tk
 from unittest import mock
 
 from grin import adapters, apps, cli, i18n, progress, run, store, watch
@@ -157,9 +158,8 @@ class Profiles(unittest.TestCase):
         self.assertLess(reader.read("PROGRESS: 0:00:01:24 (50)"), 100)
 
     def test_profile_pages(self):
-        import tkinter
         from grin.ui import Window
-        root = tkinter.Tk()
+        root = new_tk(self)
         self.addCleanup(root.destroy)
         root.withdraw()
         window = Window(root, live=False)

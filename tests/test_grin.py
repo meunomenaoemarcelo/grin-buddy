@@ -10,6 +10,7 @@ import sys
 import tempfile
 import time
 import unittest
+from tkhelp import new_tk
 from unittest import mock
 import urllib.error
 import urllib.request
@@ -359,9 +360,8 @@ def screen():
 @unittest.skipUnless(screen(), "needs a screen")
 class Screen(Base):
     def test_every_view_draws_in_both_languages(self):
-        import tkinter as tk
         from grin.ui import COMMANDS, Window
-        root = tk.Tk()
+        root = new_tk(self)
         self.addCleanup(root.destroy)
         root.withdraw()
         (self.dir / "Film").mkdir()

@@ -82,6 +82,15 @@ def uninstall_names():
                 continue
 
 
+# macOS ships these as links to /private/...; they are part of the system, not a redirect chosen by someone.
+SYSTEM_LINKS = {"/var": "/private/var", "/tmp": "/private/tmp", "/etc": "/private/etc"} if sys.platform == "darwin" else {}
+
+
+def _system_link(part):
+    target = SYSTEM_LINKS.get(str(part))
+    return target is not None and os.path.realpath(part) == target
+
+
 def local_info(path):
     if not path.is_absolute() or ".." in path.parts:
         return False
@@ -92,7 +101,9 @@ def local_info(path):
     try:
         for part in (*reversed(path.parents), path):
             info = part.lstat()
-            if stat.S_ISLNK(info.st_mode) or getattr(info, "st_file_attributes", 0) & stat.FILE_ATTRIBUTE_REPARSE_POINT:
+            if stat.S_ISLNK(info.st_mode) and _system_link(part):
+                info = part.stat()
+            elif stat.S_ISLNK(info.st_mode) or getattr(info, "st_file_attributes", 0) & stat.FILE_ATTRIBUTE_REPARSE_POINT:
                 return False
         return info
     except (ValueError, OSError):

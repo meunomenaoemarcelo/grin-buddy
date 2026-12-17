@@ -6,6 +6,7 @@ import sys
 import tempfile
 import time
 import unittest
+from tkhelp import new_tk
 from unittest import mock
 import xml.etree.ElementTree as ET
 
@@ -140,9 +141,8 @@ class Adapters(unittest.TestCase):
             mark.assert_not_called()
 
     def test_consent_in_both_languages(self):
-        import tkinter as tk
         from grin.ui import Window
-        root = tk.Tk()
+        root = new_tk(self)
         self.addCleanup(root.destroy)
         root.withdraw()
         with mock.patch.object(apps, "detect", return_value=["Blender", "HandBrake", "Audacity"]) as detect:
@@ -166,9 +166,8 @@ class Adapters(unittest.TestCase):
                 self.assertFalse(adapters.choices())
 
     def test_fast_render_notifies_once(self):
-        import tkinter as tk
         from grin.ui import Window
-        root = tk.Tk()
+        root = new_tk(self)
         self.addCleanup(root.destroy)
         root.withdraw()
         w = Window(root, live=False)
