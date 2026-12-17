@@ -10,6 +10,7 @@ import re
 import secrets
 import shutil
 import subprocess
+import sys
 import threading
 import urllib.parse
 import webbrowser
@@ -328,11 +329,18 @@ class Handler(BaseHTTPRequestHandler):
             self.reply(507, error=str(e))
 
 
+class Server(ThreadingHTTPServer):
+    daemon_threads = True
+
+    def handle_error(self, request, address):
+        if not isinstance(sys.exc_info()[1], (ConnectionError, TimeoutError)):   # a closed tab is not an error
+            super().handle_error(request, address)
+
+
 def serve(video, open_browser=True):
     """Start the review in a background thread. Returns the server; server.url is the page."""
     review = Review(video)
-    server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)   # a free port every time
-    server.daemon_threads = True
+    server = Server(("127.0.0.1", 0), Handler)   # a free port every time
     server.review, server.key = review, secrets.token_urlsafe(24)
     server.url = f"http://127.0.0.1:{server.server_port}/#{server.key}"
     threading.Thread(target=server.serve_forever, daemon=True).start()
