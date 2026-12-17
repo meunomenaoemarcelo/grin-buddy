@@ -1,0 +1,101 @@
+"""Every sentence a person reads, in English and Portuguese. To add a language, add one column."""
+import locale
+
+from grin import store
+
+LANGUAGES = ("en", "pt")
+WORDS = {
+    "now": ("Now", "Agora"), "project": ("Project", "Projeto"), "review": ("Review", "Modo Visão"),
+    "nothing": ("Nothing running", "Nada rodando"), "left": ("~{0} left", "faltam ~{0}"),
+    "since": ("{0} so far", "há {0}"), "stale": ("no news for {0}", "sem notícia há {0}"),
+    "done": ("done", "pronto"), "failed": ("failed", "falhou"), "dismiss": ("Dismiss", "Dispensar"),
+    "free": ("{0} {1} GB free", "{0} {1} GB livres"), "sent_by": ("question from {0}", "pergunta de {0}"),
+    "more": ("+{0} more", "+{0}"),
+    "welcome": ("Hi! I'm GRIN.", "Oi! Eu sou o GRIN."),
+    "setup_1": ("Which folder do your exports go to?", "Em que pasta caem os seus exports?"),
+    "setup_2": ("I watch it and tell you when a video is done.", "Eu vigio e aviso quando o vídeo acaba."),
+    "choose": ("Choose folder", "Escolher pasta"), "skip": ("Not now", "Agora não"),
+    "folder_added": ("Watching {0}", "Vigiando {0}"),
+    "empty_1": ("No cartridge inserted.", "Nenhum cartucho encaixado."),
+    "empty_2": ("Drop a project folder here.", "Solte a pasta de um projeto aqui."),
+    "empty_2b": ("Choose a project folder.", "Escolha a pasta de um projeto."),
+    "stopped": ("Stopped at", "Parou em"), "next": ("Next", "Próximo"), "decided": ("Decided", "Decidido"),
+    "file": ("Current file", "Versão atual"), "missing": ("Folder not found", "Não encontrei a pasta"),
+    "open_folder": ("Open folder", "Abrir pasta"), "open_project": ("Open project", "Abrir projeto"),
+    "eject": ("Eject", "Ejetar"), "others": ("Other cartridges", "Outros cartuchos"),
+    "where": ("Where did you stop?", "Onde você parou?"),
+    "where_hint": ("Type it below. Enter saves and ejects.", "Escreva abaixo. Enter guarda e ejeta."),
+    "eject_anyway": ("Eject without a note", "Ejetar sem anotar"), "cancel": ("Cancel", "Cancelar"),
+    "inserted": ("{0} inserted", "{0} encaixado"), "ejected": ("Ejected. See you!", "Ejetado. Até logo!"),
+    "saved": ("Noted.", "Anotado."),
+    "review_1": ("Watch your cut and say what to change.", "Assista ao corte e fale o que mudar."),
+    "review_2": ("Your notes become timeline markers.", "As notas viram marcadores na timeline."),
+    "pick_video": ("Choose video", "Escolher vídeo"), "open_review": ("Open the page", "Abrir a página"),
+    "review_open": ("Review open in the browser", "Revisão aberta no navegador"),
+    "last_review": ("Last review", "Última revisão"), "notes": ("{0} notes", "{0} notas"),
+    "open_notes": ("Open notes folder", "Abrir pasta das notas"),
+    "no_whisper": ("Voice notes need: pip install faster-whisper", "Voz precisa de: pip install faster-whisper"),
+    "unknown": ("I don't know that one. Type /", "Esse eu não conheço. Digite /"),
+    "focus_on": ("Focus on. I'll be quiet.", "Foco ligado. Fico quieto."), "focus_off": ("Focus off.", "Foco desligado."),
+    "resolve_ok": ("Scripts copied. Restart Resolve, then Workspace > Scripts > GRIN Watch Renders.",
+                   "Scripts copiados. Reinicie o Resolve e use Workspace > Scripts > GRIN Watch Renders."),
+    "quit": ("Quit", "Sair"), "minimize": ("Minimize", "Minimizar"),
+    "toast_ok": ("GRIN: done", "GRIN: pronto"), "toast_error": ("GRIN: failed", "GRIN: falhou"),
+    "c_next": ("what to do next", "o que fazer depois"), "c_decided": ("write down a decision", "guardar uma decisão"),
+    "c_stopped": ("where you stopped", "onde você parou"), "c_load": ("insert a project", "encaixar um projeto"),
+    "c_eject": ("remove the cartridge", "tirar o cartucho"), "c_review": ("review a video", "revisar um vídeo"),
+    "c_watch": ("watch an export folder", "vigiar uma pasta de exports"),
+    "c_resolve": ("connect DaVinci Resolve", "conectar o DaVinci Resolve"),
+    "c_focus": ("quiet mode", "modo quieto"), "c_language": ("mudar para português", "switch to English"),
+}
+WEB = {
+    "title": ("Review", "Modo Visão"), "intro": ("Watch your cut and say out loud what to change. GRIN writes each "
+              "note with the right time.", "Assista ao corte e fale em voz alta o que mudar. O GRIN anota tudo com o "
+              "tempo certo."),
+    "record": ("Start reviewing", "Começar a revisar"), "typed_only": ("Type only, no microphone", "Só digitar, sem microfone"),
+    "stop": ("Stop and see notes", "Parar e ver as notas"), "placeholder": ("Type a note and press Enter",
+              "Digite uma nota e aperte Enter"),
+    "listening": ("Listening", "Ouvindo"), "typing": ("Typing only", "Só digitando"),
+    "transcribing": ("Writing down what you said...", "Escrevendo o que você falou..."),
+    "first_time": ("The first time takes longer: the speech model is downloaded once.",
+                   "Na primeira vez demora mais: o modelo de voz é baixado uma vez só."),
+    "edit": ("Check your notes", "Confira as notas"), "fps": ("Timeline fps", "FPS da timeline"),
+    "start": ("Timeline starts at", "A timeline começa em"), "save": ("Save markers", "Salvar marcadores"),
+    "again": ("Review again", "Revisar de novo"), "remove": ("Remove", "Remover"),
+    "none": ("No notes yet.", "Nenhuma nota ainda."),
+    "saved": ("Markers saved", "Marcadores salvos"),
+    "premiere": ("Premiere: File > Import > markers-premiere.xml. It opens a sequence with your video and the markers.",
+                 "Premiere: Arquivo > Importar > markers-premiere.xml. Abre uma sequência com o vídeo e os marcadores."),
+    "resolve": ("Resolve: Workspace > Scripts > GRIN Import Markers. Or Timeline > Import > Timeline Markers from EDL.",
+                "Resolve: Workspace > Scripts > GRIN Import Markers. Ou Timeline > Import > Timeline Markers from EDL."),
+    "agents": ("AI agents: ask yours to read the GRIN notes.", "IAs: peça para a sua ler as notas do GRIN."),
+    "folder": ("Folder", "Pasta"),
+    "no_whisper": ("Your voice was saved, but the transcriber is not installed. Run pip install faster-whisper to turn "
+                   "voice into notes next time.", "Sua voz foi salva, mas o transcritor não está instalado. Rode pip "
+                   "install faster-whisper para a voz virar nota na próxima vez."),
+    "no_mic": ("The microphone did not open. You can still type notes.", "O microfone não abriu. Você ainda pode digitar notas."),
+    "no_video": ("The browser cannot play this video. Export an H.264 mp4.",
+                 "O navegador não toca este vídeo. Exporte um mp4 em H.264."),
+    "error": ("Something went wrong", "Algo deu errado"), "local": ("Nothing leaves this computer.", "Nada sai deste computador."),
+    "keys": ("Space: play or pause. Arrows: 5 seconds. N: type a note.", "Espaço: toca ou pausa. Setas: 5 segundos. N: digitar nota."),
+}
+
+
+def language():
+    chosen = store.config()["language"]
+    if chosen in LANGUAGES:
+        return chosen
+    try:
+        system = locale.getlocale()[0] or ""
+    except ValueError:
+        system = ""
+    return "pt" if system.lower().startswith(("pt", "portug")) else "en"
+
+
+def t(key, *values):
+    return WORDS[key][LANGUAGES.index(language())].format(*values)
+
+
+def web():
+    i = LANGUAGES.index(language())
+    return {k: v[i] for k, v in WEB.items()} | {"lang": ("en", "pt-BR")[i]}

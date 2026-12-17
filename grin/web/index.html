@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>GRIN</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header>
+  <pre id="frog" aria-hidden="true">  (o)_(o)
+ (  \_/  )
+ /|     |\
+(_/'---'\_)</pre>
+  <div><h1 data-t="title"></h1><p data-t="intro"></p></div>
+</header>
+<main>
+  <section id="player">
+    <video id="video" preload="auto" controls playsinline></video>
+    <form id="write" hidden><label for="note">grin&gt;</label><input id="note" autocomplete="off" maxlength="1000"></form>
+    <p id="live" role="status" hidden><b id="mode"></b><span id="meter" aria-hidden="true"><i></i></span><span id="count"></span></p>
+    <p class="row"><button id="record" class="main" data-t="record"></button>
+      <button id="typed" data-t="typed_only"></button>
+      <button id="stop" class="main" data-t="stop" hidden></button></p>
+    <p class="soft"><span data-t="keys"></span> <span data-t="local"></span></p>
+    <p id="problem" role="alert" hidden></p>
+  </section>
+  <section id="result" hidden>
+    <h2 id="heading" tabindex="-1"></h2>
+    <p id="wait" class="soft" hidden></p>
+    <ol id="notes"></ol>
+    <div id="form" hidden>
+      <label><span data-t="fps"></span> <input id="fps" list="rates" inputmode="decimal" size="7"></label>
+      <datalist id="rates"><option>23.976<option>24<option>25<option>29.97<option>30<option>50<option>59.94<option>60</datalist>
+      <label><span data-t="start"></span> <input id="start" size="12"></label>
+      <button id="save" class="main" data-t="save"></button>
+      <button id="again" data-t="again"></button>
+    </div>
+    <div id="saved" hidden>
+      <p data-t="premiere"></p><p data-t="resolve"></p><p data-t="agents"></p>
+      <p class="soft"><span data-t="folder"></span>: <code id="folder"></code></p>
+    </div>
+  </section>
+</main>
+<script src="/app.js"></script>
+</body>
+</html>

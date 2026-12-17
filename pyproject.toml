@@ -1,0 +1,35 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "grin-buddy"
+version = "0.1.0"
+description = "The desktop frog that helps video editors and their AI agents"
+readme = "README.md"
+requires-python = ">=3.10"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "meunomenaoemarcelo" }]
+keywords = ["video editing", "davinci resolve", "premiere", "markers", "mcp", "ai agents", "render"]
+dependencies = ["psutil>=5.9"]
+
+[project.optional-dependencies]
+voice = ["faster-whisper>=1.1"]
+
+[project.urls]
+Homepage = "https://meunomenaoemarcelo.github.io/grin-buddy/"
+Source = "https://github.com/meunomenaoemarcelo/grin-buddy"
+Issues = "https://github.com/meunomenaoemarcelo/grin-buddy/issues"
+
+[project.scripts]
+grin = "grin.cli:main"
+
+[project.gui-scripts]
+grin-window = "grin.ui:main"
+
+[tool.setuptools]
+packages = ["grin"]
+
+[tool.setuptools.package-data]
+grin = ["web/*", "resolve/*.lua"]

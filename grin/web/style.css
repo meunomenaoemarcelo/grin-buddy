@@ -1,0 +1,35 @@
+:root { color-scheme: dark; --bg: #0c1110; --field: #17211e; --line: #364c43; --text: #e6eee9; --soft: #a9bbb2; --green: #79dfa4; --red: #ff9993; }
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0 auto; max-width: 1180px; padding: 24px 20px 60px; background: var(--bg); color: var(--text);
+  font: 15px/1.55 "Cascadia Mono", Consolas, Menlo, "DejaVu Sans Mono", monospace; }
+header { display: flex; gap: 28px; align-items: center; margin-bottom: 20px; }
+pre { margin: 0; color: var(--green); font: inherit; line-height: 1.25; }
+h1, h2 { margin: 0; font-size: 20px; color: var(--green); }
+h2:focus { outline: none; }
+p { margin: 8px 0; max-width: 78ch; }
+.soft { color: var(--soft); }
+video { display: block; width: 100%; max-height: 62vh; background: #000; border: 1px solid var(--line); }
+button, input { font: inherit; color: var(--text); background: var(--field); border: 1px solid var(--line); padding: 8px 14px; }
+button { cursor: pointer; }
+button:hover { background: #20362d; }
+button.main { background: #1b3529; border-color: var(--green); color: var(--green); font-weight: 600; }
+:focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }
+.row, #form { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+#write { display: flex; align-items: center; gap: 10px; margin-top: 10px; padding-left: 14px; background: var(--field); border: 1px solid var(--green); }
+#write label { color: var(--green); font-weight: 600; }
+#write input { flex: 1; min-width: 0; border: 0; }
+#write input:focus { outline: none; }
+#live { display: flex; gap: 14px; align-items: center; }
+#live b { color: var(--green); }
+#meter { width: 160px; height: 8px; background: var(--field); border: 1px solid var(--line); }
+#meter i { display: block; height: 100%; width: 100%; background: var(--green); transform: scaleX(0); transform-origin: left; transition: transform .25s linear; }
+#problem { color: var(--red); }
+#result { margin-top: 32px; border-top: 1px solid var(--line); padding-top: 20px; }
+ol { list-style: none; margin: 14px 0; padding: 0; }
+li { display: flex; gap: 10px; margin: 6px 0; }
+li input { flex: 1; min-width: 0; }
+li .time { color: var(--green); min-width: 92px; }
+code { overflow-wrap: anywhere; color: var(--text); }
+@media (max-width: 640px) { header pre { display: none; } li { flex-wrap: wrap; } li input { flex-basis: 100%; order: 3; } }
+@media (prefers-reduced-motion: reduce) { #meter i { transition: none; } }

@@ -1,0 +1,134 @@
+"""The grin command. Without arguments it opens the frog."""
+import argparse
+import json
+import sys
+
+from grin import __version__
+
+
+def parser():
+    p = argparse.ArgumentParser(prog="grin", description="The desktop frog that helps video editors and their AI agents.")
+    p.add_argument("--version", action="version", version=__version__)
+    s = p.add_subparsers(dest="command", metavar="command")
+    s.add_parser("open", help="open the frog (the default)")
+    c = s.add_parser("run", help="run a command and show its progress: grin run -- ffmpeg -i in.mov out.mp4")
+    c.add_argument("--name")
+    c.add_argument("argv", nargs=argparse.REMAINDER)
+    c = s.add_parser("mark", help="show or update a job")
+    c.add_argument("id")
+    c.add_argument("name")
+    c.add_argument("pct", nargs="?", type=float)
+    c.add_argument("--step", default="")
+    c.add_argument("--state", choices=("running", "ok", "error"), default="running")
+    c = s.add_parser("ask", help="ask the person a question and print the answer")
+    c.add_argument("question")
+    c.add_argument("--options", nargs="+", default=["yes", "no"])
+    c.add_argument("--detail", default="")
+    c.add_argument("--wait", type=float, default=300, help="seconds to wait (default 300)")
+    c = s.add_parser("state", help="jobs, project and last review, for people and agents")
+    c.add_argument("--json", action="store_true")
+    c = s.add_parser("notes", help="the notes of your last review")
+    c.add_argument("--json", action="store_true")
+    c = s.add_parser("review", help="review a video in the browser")
+    c.add_argument("video")
+    c = s.add_parser("load", help="insert a project folder, an editing project or a .grin cartridge")
+    c.add_argument("path")
+    c = s.add_parser("note", help="write on the cartridge")
+    c.add_argument("kind", choices=("stopped", "next", "decision"))
+    c.add_argument("text")
+    s.add_parser("eject", help="remove the cartridge")
+    s.add_parser("resolve", help="copy the GRIN scripts into DaVinci Resolve")
+    c = s.add_parser("set", help="change a setting, for example: grin set hotkey ctrl+alt+g")
+    c.add_argument("key")
+    c.add_argument("value")
+    s.add_parser("mcp", help="MCP server for AI agents (stdio)")
+    return p
+
+
+def setting(key, value):
+    from grin import store
+    default = store.DEFAULTS.get(key)
+    if default is None:
+        raise ValueError("Settings: " + ", ".join(store.DEFAULTS))
+    if isinstance(default, bool):
+        if value.lower() not in ("on", "off", "true", "false"):
+            raise ValueError("Use on or off")
+        value = value.lower() in ("on", "true")
+    elif isinstance(default, list):
+        value = [v for v in value.split("|") if v]
+    store.configure(**{key: value})
+
+
+def main(argv=None):
+    a = parser().parse_args(argv)
+    for stream in (sys.stdout, sys.stderr):
+        if stream and a.command not in ("run", "mcp") and hasattr(stream, "reconfigure"):
+            stream.reconfigure(encoding="utf-8")
+    try:
+        return act(a) or 0
+    except (ValueError, OSError) as e:
+        print(f"grin: {e}", file=sys.stderr)
+        return 1
+
+
+def act(a):
+    if a.command in (None, "open"):
+        from grin.ui import main as window
+        return window()
+    if a.command == "mcp":
+        from grin.mcp import main as server
+        return server()
+    if a.command == "run":
+        from grin.run import run
+        command = a.argv[1:] if a.argv[:1] == ["--"] else a.argv
+        if not command:
+            raise ValueError("Write the command after --")
+        return run(command, a.name)
+    if a.command == "mark":
+        from grin import progress
+        progress.mark(a.id, a.name, a.pct, a.step, a.state)
+    elif a.command == "ask":
+        from grin import asks
+        answer = asks.wait(asks.ask(a.question, a.options, a.detail, "terminal"), a.wait)
+        if answer is None:
+            print("no answer", file=sys.stderr)
+            return 2
+        print(answer)
+    elif a.command == "state":
+        from grin import state
+        print(json.dumps(state.snapshot(), ensure_ascii=False, indent=1) if a.json else state.text())
+    elif a.command == "notes":
+        from pathlib import Path
+        from grin import review
+        last = review.latest()
+        if not last:
+            raise ValueError("No review saved yet")
+        print(json.dumps(last, ensure_ascii=False, indent=1) if a.json
+              else (Path(last["folder"]) / "notes.md").read_text("utf-8"))
+    elif a.command == "review":
+        from grin import review
+        server = review.serve(a.video)
+        print(f"{server.url}\nCtrl+C closes the review.")
+        try:
+            while True:
+                input()
+        except (KeyboardInterrupt, EOFError):
+            server.shutdown()
+    elif a.command == "load":
+        from pathlib import Path
+        from grin import cartridge
+        cartridge.insert(cartridge.create(Path(a.path).resolve()))
+    elif a.command == "note":
+        from grin import cartridge
+        cartridge.note(a.kind, a.text)
+    elif a.command == "eject":
+        from grin import cartridge
+        cartridge.eject()
+    elif a.command == "resolve":
+        from grin import i18n, resolve_setup, store
+        store.folder("progress")
+        for file in resolve_setup.install():
+            print(file)
+        print(i18n.t("resolve_ok"))
+    elif a.command == "set":
+        setting(a.key, a.value)
