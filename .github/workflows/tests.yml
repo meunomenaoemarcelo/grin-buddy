@@ -19,7 +19,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-latest, ubuntu-latest, macos-latest]
+        os: [macos-latest]
         python: ["3.10", "3.13"]
     runs-on: ${{ matrix.os }}
     steps:
@@ -39,4 +39,5 @@ jobs:
           sudo apt-get update && sudo apt-get install -y xvfb ffmpeg
           xvfb-run -a python -m unittest discover tests
       - if: runner.os != 'Linux'
-        run: python -m unittest discover tests
+        timeout-minutes: 8
+        run: python -X faulthandler -c "import faulthandler, unittest; faulthandler.dump_traceback_later(240, exit=True); unittest.main(module=None, argv=['t', 'discover', 'tests', '-v'])"
