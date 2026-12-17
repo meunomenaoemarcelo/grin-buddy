@@ -5,6 +5,8 @@ from grin import store
 
 LANGUAGES = ("en", "pt")
 WORDS = {
+    "apps_help": ("list locally detected media apps", "listar aplicativos de mídia detectados neste computador"),
+    "apps_empty": ("No media apps detected.", "Nenhum aplicativo de mídia detectado."),
     "now": ("Now", "Agora"), "project": ("Project", "Projeto"), "review": ("Review", "Modo Visão"),
     "nothing": ("Nothing running", "Nada rodando"), "left": ("~{0} left", "faltam ~{0}"),
     "since": ("{0} so far", "há {0}"), "stale": ("no news for {0}", "sem notícia há {0}"),

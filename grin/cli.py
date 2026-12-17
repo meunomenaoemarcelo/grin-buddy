@@ -7,10 +7,12 @@ from grin import __version__
 
 
 def parser():
+    from grin import i18n
     p = argparse.ArgumentParser(prog="grin", description="The desktop frog that helps video editors and their AI agents.")
     p.add_argument("--version", action="version", version=__version__)
     s = p.add_subparsers(dest="command", metavar="command")
     s.add_parser("open", help="open the frog (the default)")
+    s.add_parser("apps", help=i18n.t("apps_help"))
     c = s.add_parser("run", help="run a command and show its progress: grin run -- ffmpeg -i in.mov out.mp4")
     c.add_argument("--name")
     c.add_argument("argv", nargs=argparse.REMAINDER)
@@ -72,6 +74,10 @@ def main(argv=None):
 
 
 def act(a):
+    if a.command == "apps":
+        from grin import apps, i18n
+        print("\n".join(apps.detect()) or i18n.t("apps_empty"))
+        return
     if a.command in (None, "open"):
         from grin.ui import main as window
         return window()
