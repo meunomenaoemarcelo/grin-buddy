@@ -6,7 +6,8 @@ Leva uns 40 minutos com o código aberto ao lado.
 ## A ideia central: tudo é arquivo
 
 O GRIN não tem banco de dados nem servidor rodando o tempo todo. Só abre dois servidores pequenos, quando
-precisa: o da revisão por voz (local, enquanto a página está aberta) e o MCP (quando um agente o chama).
+precisa: o da revisão por voz (local; o sapo o fecha quando outra revisão começa ou quando o GRIN fecha, e o
+`grin review` o fecha com Ctrl+C) e o MCP (enquanto um agente o mantém aberto).
 Cada coisa que ele sabe é um arquivo JSON pequeno numa pasta (`%LOCALAPPDATA%\GRIN` no Windows):
 
 | Pasta ou arquivo | O que guarda | Quem escreve | Quem lê |
@@ -55,7 +56,8 @@ E se o sapo fechar, o que já foi gravado continua lá. (Uma nota ainda sendo di
   Os arquivos de marcadores do Premiere e do Resolve saem de toda revisão, sem precisar ativar nada.
 - `watch.py` vigia as pastas de export. Um arquivo que **está crescendo** vira um trabalho; quando ele passa 20 s
   sem mudar e dá para abrir, vira "pronto". Um arquivo que já aparece completo na primeira olhada é ignorado,
-  exceto imagens avulsas numa pasta de app que você ativou. É uma suposição: uma pausa longa no meio do export engana.
+  exceto numa pasta de app que você ativou, quando a extensão é uma das que aquele app exporta e já tinha sido
+  vista naquela pasta. É uma suposição: uma pausa longa no meio do export engana.
 
 ## 4. `review.py`: a revisão por voz (a parte mais delicada)
 

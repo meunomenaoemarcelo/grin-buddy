@@ -58,6 +58,12 @@ def write_text(path, text):
         Path(tmp).unlink(missing_ok=True)
 
 
+import errno
+
+# What the OS says when someone else holds the lock: msvcrt gives EACCES or EDEADLOCK, flock gives EAGAIN.
+CONTENDED = {errno.EACCES, errno.EAGAIN, errno.EWOULDBLOCK, getattr(errno, "EDEADLOCK", errno.EDEADLK), errno.EDEADLK}
+
+
 class Busy(OSError):
     """Another GRIN process held the file for too long."""
 
@@ -101,7 +107,9 @@ def locked(path, wait=3.0):
             try:
                 _try_lock(fd)
                 break
-            except OSError:
+            except OSError as e:
+                if e.errno not in CONTENDED:
+                    raise
                 if time.monotonic() > end:
                     raise Busy(Path(path).name) from None
                 time.sleep(0.02)

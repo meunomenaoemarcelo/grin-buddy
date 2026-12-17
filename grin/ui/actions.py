@@ -11,12 +11,18 @@ from grin.ui.theme import BG, TEXT, SOFT, LINE, FIELD, ACTIVE, HOVER, GREEN, AMB
 class Actions:
     # ---- actions
     def attempt(self, action, *values):
+        """Run action; on failure say why and return None."""
+        return self.saved(action, *values)[1]
+
+    def saved(self, action, *values):
+        """(True, result) or (False, None) after saying why it failed."""
         try:
-            return action(*values)
+            return True, action(*values)
         except store.Busy:
             self.say(t("busy"), 8)
         except (ValueError, OSError) as e:
             self.say(str(e), 8)
+        return False, None
 
     def open(self, tab):
         self.tab = None if self.tab == tab else tab
@@ -85,10 +91,11 @@ class Actions:
             path = str(Path(path))
             if not watch.local_folder(path):
                 return self.say(t("bad_folder"))
-            self.attempt(store.update_config, lambda c: dict(
+            ok, _ = self.saved(store.update_config, lambda c: dict(
                 export_folders=c["export_folders"] + [path] * (path not in c["export_folders"])))
-            self.end_setup()
-            self.say(t("folder_added", path))
+            if ok:
+                self.end_setup()
+                self.say(t("folder_added", path))
 
     def end_setup(self):
         self.attempt(lambda: store.configure(setup_done=True))
@@ -119,17 +126,13 @@ class Actions:
         self.draw()
 
     def toggle_focus(self):
-        state = {}
-
-        def flip(c):
-            state["on"] = not c["focus"]
-            return dict(focus=state["on"])
-        self.attempt(store.update_config, flip)
-        if "on" in state:
-            self.say(t("focus_on" if state["on"] else "focus_off"), 3)
+        ok, _ = self.saved(store.update_config, lambda c: dict(focus=not c["focus"]))
+        if ok:
+            self.say(t("focus_on" if store.config()["focus"] else "focus_off"), 3)
 
     def toggle_language(self):
-        self.attempt(lambda: store.configure(language="en" if i18n.language() == "pt" else "pt"))
+        # i18n.language() resolves "" (automatic) to the system language, so read it inside the lock too.
+        self.attempt(store.update_config, lambda c: dict(language="en" if i18n.language() == "pt" else "pt"))
         self.draw()
 
     def submit(self):

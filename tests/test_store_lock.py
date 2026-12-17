@@ -45,17 +45,16 @@ class Lock(unittest.TestCase):
             env = dict(os.environ, GRIN_HOME=home, PYTHONPATH=str(Path(__file__).resolve().parents[1]))
             hold = ("import sys, time; from grin import store\nwith store.locked(store.home() / 'x.json'):\n"
                     "    print('in', flush=True); time.sleep(5)")
-            p = subprocess.Popen([sys.executable, "-c", hold], env=env, stdout=subprocess.PIPE, text=True)
-            try:
-                self.assertEqual(p.stdout.readline().strip(), "in")
-                with mock.patch.dict(os.environ, GRIN_HOME=home):
-                    from grin import store
-                    with self.assertRaises(store.Busy):
-                        with store.locked(Path(home) / "x.json", wait=0.3):
-                            pass
-            finally:
-                p.kill()
-                p.wait()
+            with subprocess.Popen([sys.executable, "-c", hold], env=env, stdout=subprocess.PIPE, text=True) as p:
+                try:
+                    self.assertEqual(p.stdout.readline().strip(), "in")
+                    with mock.patch.dict(os.environ, GRIN_HOME=home):
+                        from grin import store
+                        with self.assertRaises(store.Busy):
+                            with store.locked(Path(home) / "x.json", wait=0.3):
+                                pass
+                finally:
+                    p.kill()
 
 if __name__ == "__main__":
     unittest.main()
