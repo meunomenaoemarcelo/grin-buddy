@@ -69,7 +69,7 @@ def items(now=None):
         d = store.read(path)
         if d.get("state") not in STATES or not _number(d.get("started")) or not _number(d.get("updated")):
             continue
-        if d["state"] == "running" and d.get("source") in ("handbrake", "blender"):
+        if d["state"] == "running" and d.get("source") in ("handbrake", "blender", "obs"):
             if enabled is None:
                 from grin import adapters
                 enabled = adapters.choices()

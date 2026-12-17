@@ -73,11 +73,15 @@ class Window:
         quiet = store.config()["focus"]
         for j in self.jobs:
             before = self.known.get(j["id"])
-            fast = not initial and before is None and j["source"] in ("blender", "handbrake")
+            fast = not initial and before is None and j["source"] in ("blender", "handbrake", "obs")
             if self.live and (before == "running" or fast) and j["state"] != "running" and not quiet:
                 title = "toast_ok" if j["state"] == "ok" else "toast_error"
                 if j["source"] == "blender" and j["state"] == "error":
                     title = "cancelled"
+                if j["source"] == "folder" and j["state"] == "ok":
+                    title = "stable"
+                if j["source"] == "obs":
+                    title = "obs_stop" if j["state"] == "ok" else "obs_unload"
                 windows.toast(t(title), j["name"])
             self.known[j["id"]] = j["state"]
         self.draw()
@@ -144,7 +148,7 @@ class Window:
                 if name.startswith(typed[1:].split(" ")[0]):
                     self.line("/" + name, GREEN, t("c_" + name), lambda n=name: self.command(n))
             return
-        if self.mode in ("apps", "select_apps"):
+        if self.mode in ("apps", "select_apps", "profiles", "profile"):
             return self.app_rows()
         if self.mode == "setup":
             self.line(t("welcome"), GREEN, bold=True)
@@ -167,8 +171,52 @@ class Window:
                            for i, o in enumerate(q["options"])))
         getattr(self, "tab_" + (self.tab or "rest"))()
 
+    def profiles(self, page=0, key=None):
+        self.mode = "profile" if key else "profiles"
+        self.page, self.profile = page, key
+        self.draw()
+
+    def profile_rows(self):
+        folders = watch.subscriptions()
+        key = self.profile
+        if key:
+            self.line(adapters.REGISTRY[key].name, GREEN, bold=True)
+
+            def disable():
+                watch.subscribe(key)
+                self.draw()
+
+            if key in folders:
+                self.words(folders[key])
+                self.buttons((t("stop_folder"), lambda: self.attempt(disable), AMBER))
+
+            def choose():
+                path = filedialog.askdirectory(parent=self.root)
+                if path:
+                    self.attempt(watch.subscribe, key, path)
+                    self.draw()
+
+            def export():
+                path = adapters.export_latest(key)
+                self.say(str(path), 12)
+
+            self.buttons((t("choose"), choose, GREEN), (t("new_sheet"), lambda: self.attempt(export), TEXT))
+            return self.buttons((t("profiles"), lambda: self.profiles(self.page), SOFT))
+        keys = sorted(adapters.REGISTRY, key=lambda k: adapters.REGISTRY[k].name)
+        start = self.page * 5
+        for k in keys[start:start + 5]:
+            self.line(adapters.REGISTRY[k].name, GREEN if k in folders else TEXT,
+                      ">", lambda k=k: self.profiles(self.page, k))
+        count = (len(keys) + 4) // 5
+        self.buttons(("<", lambda: self.profiles((self.page - 1) % count), TEXT),
+                     (f"{self.page + 1}/{count} >", lambda: self.profiles((self.page + 1) % count), TEXT),
+                     (t("c_apps"), lambda: self.command("apps"), SOFT))
+
     def app_rows(self):
+        if self.mode in ("profiles", "profile"):
+            return self.profile_rows()
         enabled = adapters.choices()
+        self.buttons((t("profiles"), self.profiles, GREEN))
         if self.mode == "apps":
             for key in adapters.NAMES:
                 if key in enabled:
@@ -178,10 +226,12 @@ class Window:
                          (t("manual_apps"), lambda: self.find_apps(True), TEXT))
         else:
             if self.found:
-                self.words(t("found_apps", ", ".join(self.found)), GREEN)
+                self.words(t("found_profiles", ", ".join(self.found)), GREEN)
+            if self.offered:
+                self.line(t("optional_apps"))
             if self.missing_cli:
                 self.words(t("no_cli"), AMBER)
-            if not self.offered and not self.missing_cli:
+            if not self.offered and not self.found:
                 self.words(t("no_adapters"))
             for key in self.offered:
                 if key in enabled:
@@ -199,7 +249,9 @@ class Window:
         detected = [] if manual else apps.detect()
         self.missing_cli = "HandBrake" in detected and "HandBrakeCLI" not in detected
         self.offered = [k for k, name in adapters.NAMES.items() if manual or name in detected]
-        self.found = [adapters.NAMES[k] for k in self.offered] if not manual else []
+        self.found = [spec.name for spec in adapters.REGISTRY.values() if spec.name in detected]
+        if "HandBrakeCLI" in detected:
+            self.found.append("HandBrakeCLI")
         self.selected = set()
         self.mode = "select_apps"
         self.draw()
@@ -226,7 +278,7 @@ class Window:
             color, right = AMBER, t("stale", progress.duration(time.time() - j["updated"]))
         elif j["state"] == "running":
             right = f"{j['pct']:.0f}%" if j["pct"] is not None else t("since", progress.duration(time.time() - j["started"]))
-            if j["source"] == "handbrake" and j["step"]:
+            if j["source"] in ("handbrake", "obs") and j["step"]:
                 right = j["step"] + " " + right
             if j["eta"] and self.tab == "now":
                 right += "  " + t("left", progress.duration(j["eta"]))
@@ -234,6 +286,8 @@ class Window:
             right = t("done" if j["state"] == "ok" else "failed")
             if j["source"] == "blender" and j["state"] == "error":
                 right = t("cancelled")
+            if j["source"] in ("folder", "obs") and j["step"]:
+                right = j["step"]
         self.rows.append(("job", (j, color, right, action)))
 
     def tab_rest(self):
@@ -323,7 +377,7 @@ class Window:
     def escape(self):
         if self.value.get():
             self.value.set("")
-        elif self.mode in ("apps", "select_apps"):
+        elif self.mode in ("apps", "select_apps", "profiles", "profile"):
             return self.leave_apps()
         elif self.mode == "eject":
             self.mode = None
@@ -379,6 +433,8 @@ class Window:
         path = filedialog.askdirectory(parent=self.root)
         if path:
             path = str(Path(path))
+            if not watch.local_folder(path):
+                return self.say(t("bad_folder"))
             folders = store.config()["export_folders"]
             store.configure(export_folders=folders + [path] * (path not in folders))
             self.end_setup()

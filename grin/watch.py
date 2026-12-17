@@ -1,17 +1,70 @@
-"""Notices renders nobody reported: ffmpeg processes and video files growing in your export folders.
-
-A growing file only says "exporting" and "done". There is no percentage, so GRIN does not invent one.
-"""
-import hashlib
+"""Report stable files in authorized folders separately from host events."""
 import os
+import stat
 from pathlib import Path
 import threading
 import time
 
-from grin import progress, store
+from grin import adapters, apps, progress, store
+from grin.i18n import t
 
 VIDEO = {".mp4", ".mov", ".mxf", ".mkv", ".avi", ".m4v", ".webm", ".mpg"}
-QUIET = 20            # seconds without growing before a file counts as finished
+AUDIO = set(".wav .aif .aiff .flac .mp3 .m4a .aac .ogg .opus .caf .bwf .w64 .alac".split())
+PHOTO = set(".jpg .jpeg .png .tif .tiff .webp .avif .heic .jxl .dng".split())
+IMAGE = PHOTO | {".psd", ".psb", ".gif", ".bmp", ".pdf"}
+MOTION = VIDEO | IMAGE | {".exr", ".dpx", ".tga", ".hdr", ".cin"}
+FILTERS = {
+    "video": VIDEO | {".m2ts", ".ts", ".mpeg", ".flv"},
+    "audio": AUDIO,
+    "photo": PHOTO,
+    "image": IMAGE,
+    "design": IMAGE | {".svg", ".eps"},
+    "motion": MOTION,
+    "encode": MOTION | AUDIO | {".m2v", ".mpeg", ".m2ts"},
+}
+
+
+def subscriptions():
+    data = store.read(store.home() / "watches.json")
+    if type(data.get("schema")) is not int or data["schema"] != 1:
+        return {}
+    return {k: data[k] for k in adapters.REGISTRY if isinstance(data.get(k), str)}
+
+
+def local_folder(value):
+    if not isinstance(value, str) or value.startswith(("//", "\\\\")):
+        return False
+    info = apps.local_info(Path(value))
+    return bool(info and stat.S_ISDIR(info.st_mode))
+
+
+def subscribe(key, folder=None):
+    if key not in adapters.REGISTRY:
+        raise ValueError(key)
+    current = subscriptions()
+    if folder is None:
+        current.pop(key, None)
+    elif local_folder(folder):
+        current[key] = str(Path(folder))
+    else:
+        raise ValueError(t("bad_folder"))
+    store.write(store.home() / "watches.json", {"schema": 1, **current})
+
+
+def targets(subscribed):
+    result, profiles = {}, {}
+    for base in store.config()["export_folders"]:
+        if local_folder(base):
+            result[Path(base)] = set(VIDEO)
+    for key, base in subscribed.items():
+        if local_folder(base):
+            profiles.setdefault(Path(base), set()).update(FILTERS[adapters.REGISTRY[key].media])
+    for base, extensions in profiles.items():
+        result.setdefault(base, set()).update(extensions)
+    return result, profiles
+
+
+QUIET = 20            # seconds without size or modification changes
 try:
     import psutil
 except ImportError:   # optional: without it, only the folders are watched
@@ -19,9 +72,9 @@ except ImportError:   # optional: without it, only the folders are watched
 
 
 def finished(path):
-    """True when the writer let go of the file (Windows) and it is not empty."""
+    """A readability check cannot prove the writer finished."""
     try:
-        with open(path, "r+b"):
+        with open(path, "rb"):
             return os.path.getsize(path) > 0
     except OSError:
         return False
@@ -29,42 +82,57 @@ def finished(path):
 
 class Watcher:
     def __init__(self):
-        self.files = {}       # path -> [size, time of last growth, job id or None]
+        self.files = {}       # path -> [(size, mtime), last change, job id or None]
+        self.filters = {}
         self.processes = {}   # pid -> job id
 
     def folders(self, now):
         seen = set()
-        folders = store.config()["export_folders"]
+        folders, profiles = targets(subscriptions())
         conversions = {j["id"] for j in progress.items(now) if j["source"] == "handbrake"} if folders else set()
-        for base in folders:
+        ready = {}
+        for base, extensions in folders.items():
             try:
-                entries = [e for e in os.scandir(base) if Path(e.name).suffix.lower() in VIDEO and e.is_file()]
+                with os.scandir(base) as entries:
+                    paths = [Path(e.path) for e in entries if Path(e.name).suffix.lower() in extensions]
             except OSError:
                 continue
-            for e in entries:
-                seen.add(e.path)
+            ready[base] = extensions
+            for path in paths:
                 try:
-                    size = os.stat(e.path).st_size
+                    info = path.lstat()
                 except OSError:
                     continue
-                if conversions and "handbrake-" + progress.output_key(e.path) in conversions:
-                    self.files[e.path] = [size, now, None]
+                if not stat.S_ISREG(info.st_mode) or getattr(info, "st_file_attributes", 0) & stat.FILE_ATTRIBUTE_REPARSE_POINT:
                     continue
-                old = self.files.get(e.path)
+                seen.add(path)
+                signature = info.st_size, info.st_mtime_ns
+                old = self.files.get(path)
+                if conversions and "handbrake-" + progress.output_key(path) in conversions:
+                    self.files[path] = [signature, now, None]
+                    continue
                 if old is None:
-                    # Files already there when GRIN opens are not new exports.
-                    self.files[e.path] = [size, now, None]
-                elif size > old[0]:
-                    old[:2] = [size, now]
-                    old[2] = old[2] or "export-" + hashlib.sha1(e.path.encode()).hexdigest()[:12]
-                    progress.mark(old[2], e.name, step=f"{size / 1e6:.0f} MB", source="folder")
-                elif old[2] and now - old[1] >= QUIET and finished(e.path):
-                    progress.mark(old[2], e.name, 100, f"{size / 1e6:.0f} MB", "ok", source="folder")
+                    # A new one-shot image may already be complete at the first poll.
+                    known = path.suffix.lower() in self.filters.get(base, ())
+                    # Legacy /watch still requires growth.
+                    if not known or not info.st_size or path.suffix.lower() not in profiles.get(base, ()):
+                        self.files[path] = [signature, now, None]
+                        continue
+                if old is None or signature != old[0]:
+                    job = (old and old[2]) or "export-" + progress.output_key(path)
+                    self.files[path] = [signature, now, job]
+                    progress.mark(job, path.name, step=f"{info.st_size / 1e6:.1f} MB", source="folder")
+                elif old[2] and now - old[1] >= QUIET and finished(path):
+                    progress.mark(old[2], path.name, step=t("stable"), state="ok", source="folder")
                     old[2] = None
+        self.filters = ready
         for path in self.files.keys() - seen:
             job = self.files.pop(path)[2]
             if job:
-                progress.mark(job, Path(path).name, step="the file was removed", state="error", source="folder")
+                if path.suffix.lower() in ready.get(path.parent, ()):
+                    progress.mark(job, path.name, step=t("removed"), state="error", source="folder")
+                else:
+                    progress.dismiss(job)
 
     def ffmpeg(self):
         if not psutil:

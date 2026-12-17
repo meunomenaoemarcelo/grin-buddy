@@ -24,7 +24,10 @@ class Reader:
     """Finds a percentage in output lines: ffmpeg, Blender, '42%' or '31/120'."""
 
     def __init__(self, command):
-        self.ffmpeg = Path(command[0]).stem.lower() == "ffmpeg"
+        from grin.adapters.aftereffects import Render
+        program = Path(command[0]).stem.lower()
+        self.ffmpeg = program == "ffmpeg"
+        self.aerender = Render() if program == "aerender" else None
         self.total = None
         self.frames = None
         if Path(command[0]).stem.lower().startswith("blender"):
@@ -41,6 +44,8 @@ class Reader:
         self.fixed = self.total is not None
 
     def read(self, line):
+        if self.aerender:
+            return self.aerender.read(line)
         if self.ffmpeg:
             if "Duration:" in line and not self.fixed:
                 self.total = max(self.total or 0, seconds(line) or 0) or None

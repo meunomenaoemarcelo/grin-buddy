@@ -25,7 +25,7 @@ class Detection(unittest.TestCase):
         with mock.patch.object(apps, "has_cli", return_value=False), mock.patch.object(sys, "platform", "win32"), mock.patch.object(
                 apps, "uninstall_names", return_value=names), mock.patch.object(
                 apps, "windows_files", return_value=["Blender", "HandBrake"]):
-            self.assertEqual(apps.detect(), ["Ableton Live", "Adobe Lightroom", "Adobe Premiere Pro",
+            self.assertEqual(apps.detect(), ["Ableton Live", "Adobe Lightroom Classic", "Adobe Premiere Pro",
                                              "Audacity", "Blender", "HandBrake", "REAPER"])
 
     @unittest.skipUnless(sys.platform == "win32", "Windows file attributes")

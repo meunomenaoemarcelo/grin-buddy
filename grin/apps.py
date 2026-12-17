@@ -11,7 +11,10 @@ NAMES = {
     "Adobe Media Encoder": (),
     "Adobe After Effects": (),
     "DaVinci Resolve": ("DaVinci Resolve Studio",),
-    "Final Cut Pro": (),
+    "Final Cut Pro": ("Final Cut Pro X",),
+    "Logic Pro": ("Logic Pro X",),
+    "Adobe Illustrator": (),
+    "Cinema 4D": ("Maxon Cinema 4D",),
     "Avid Media Composer": ("Media Composer",),
     "VEGAS Pro": (),
     "CapCut": (),
@@ -24,7 +27,8 @@ NAMES = {
     "Pro Tools": ("Avid Pro Tools",),
     "Ableton Live": (),
     "Audacity": (),
-    "Adobe Lightroom": ("Adobe Lightroom Classic", "Adobe Photoshop Lightroom Classic"),
+    "Adobe Lightroom": (),
+    "Adobe Lightroom Classic": ("Adobe Photoshop Lightroom Classic", "Lightroom Classic"),
     "Adobe Photoshop": (),
     "Affinity": ("Affinity Photo", "Affinity Designer", "Affinity Publisher"),
     "HandBrake": (),
@@ -50,6 +54,8 @@ def identify(name):
             if not name.startswith(base):
                 continue
             suffix = name[len(base):]
+            if app == "Cinema 4D":
+                suffix = re.sub(r"^ R(?=\d)", " ", suffix, flags=re.I)
             if app == "Ableton Live":
                 suffix = re.sub(r" (suite|standard|intro|lite)$", "", suffix)
             if re.fullmatch(r"(?: (?:cc |v)?\d+(?:\.\d+)*)?(?: \(?(?:x64|64-bit|x86)\)?)?", suffix):
@@ -76,7 +82,7 @@ def uninstall_names():
                 continue
 
 
-def local_file(path):
+def local_info(path):
     if not path.is_absolute() or ".." in path.parts:
         return False
     if sys.platform == "win32":
@@ -88,9 +94,14 @@ def local_file(path):
             info = part.lstat()
             if stat.S_ISLNK(info.st_mode) or getattr(info, "st_file_attributes", 0) & stat.FILE_ATTRIBUTE_REPARSE_POINT:
                 return False
-        return stat.S_ISREG(info.st_mode) and os.access(path, os.X_OK)
+        return info
     except (ValueError, OSError):
         return False
+
+
+def local_file(path):
+    info = local_info(path)
+    return bool(info and stat.S_ISREG(info.st_mode) and os.access(path, os.X_OK))
 
 
 def has_cli():
@@ -131,7 +142,7 @@ def bundles(folder, nested=False):
             name = item.name
             if name.lower().endswith(".app"):
                 yield identify(name[:-4])
-            elif not nested and (name.startswith("Adobe ") or name in ("DaVinci Resolve", "Avid")):
+            elif not nested and (name.startswith(("Adobe ", "Maxon Cinema 4D", "Cinema 4D")) or name in ("DaVinci Resolve", "Avid")):
                 yield from bundles(item.path, nested=True)
         except OSError:
             continue

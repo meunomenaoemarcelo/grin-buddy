@@ -8,11 +8,18 @@ from grin import __version__
 
 def parser():
     from grin import i18n
+    from grin.adapters import REGISTRY
     p = argparse.ArgumentParser(prog="grin", description="The desktop frog that helps video editors and their AI agents.")
     p.add_argument("--version", action="version", version=__version__)
     s = p.add_subparsers(dest="command", metavar="command")
     s.add_parser("open", help="open the frog (the default)")
     c = s.add_parser("apps", help=i18n.t("apps_help"))
+    c = c.add_mutually_exclusive_group()
+    c.add_argument("--catalog", action="store_true", help=i18n.t("catalog"))
+    c.add_argument("--watch", nargs=2, metavar=("ID", "PATH"), help=i18n.t("watch_app"))
+    c.add_argument("--unwatch", choices=REGISTRY, metavar="ID", help=i18n.t("stop_app"))
+    c.add_argument("--notes", choices=REGISTRY, metavar="ID", help=i18n.t("notes_app"))
+    c.add_argument("--obs", action="store_true", help=i18n.t("obs_path"))
     c.add_argument("--blender", action="store_true", help=i18n.t("blender_path"))
     c = s.add_parser("run", help="run a command and show its progress: grin run -- ffmpeg -i in.mov out.mp4")
     c.add_argument("--name")
@@ -76,10 +83,21 @@ def main(argv=None):
 
 def act(a):
     if a.command == "apps":
-        from grin import apps, i18n
-        if a.blender:
+        from grin import adapters, apps, i18n, watch
+        if a.catalog:
+            for key, spec in adapters.REGISTRY.items():
+                print(key, spec.name, " ".join(sorted(watch.FILTERS[spec.media])), sep="\t")
+            return
+        if a.watch:
+            return watch.subscribe(*a.watch)
+        if a.unwatch:
+            return watch.subscribe(a.unwatch)
+        if a.notes:
+            print(adapters.export_latest(a.notes))
+            return
+        if a.obs or a.blender:
             from pathlib import Path
-            print(Path(__file__).with_name("blender_bridge.py"))
+            print(Path(__file__).with_name("obs_bridge.py" if a.obs else "blender_bridge.py"))
             return
         print("\n".join(apps.detect()) or i18n.t("apps_empty"))
         return
