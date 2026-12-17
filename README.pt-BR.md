@@ -25,7 +25,7 @@ Ele roda no seu computador. Não tem conta, telemetria nem chave de API.
 Você precisa do [Python 3.10 ou mais novo](https://www.python.org/downloads/). No terminal:
 
 ```
-pip install "grin-buddy[voice] @ https://github.com/meunomenaoemarcelo/grin-buddy/archive/refs/heads/main.zip"
+pip install "grin-buddy[voice] @ https://github.com/meunomenaoemarcelo/grin-buddy/archive/refs/tags/v0.1.0.zip"
 grin
 ```
 
