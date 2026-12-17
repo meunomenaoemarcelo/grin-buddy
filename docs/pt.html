@@ -67,7 +67,7 @@ footer{border-top:1px solid var(--line);padding-top:24px;color:var(--soft);font-
 <section id="install"><h2>Instalar</h2>
 <p><b>Windows, sem Python:</b> baixe o <code>GRIN-windows.zip</code> da <a href="https://github.com/meunomenaoemarcelo/grin-buddy/releases/latest">última versão</a>, descompacte e abra o <code>grin.exe</code>. As notas de voz já vêm junto.</p>
 <p><b>Instalação com Python:</b> com <a href="https://www.python.org/downloads/">Python 3.10 ou mais novo</a>, rode no terminal:</p>
-<pre class="code">pip install "grin-buddy[voice] @ https://github.com/meunomenaoemarcelo/grin-buddy/archive/refs/tags/v0.2.0.zip"
+<pre class="code">pip install "grin-buddy[voice] @ https://github.com/meunomenaoemarcelo/grin-buddy/archive/refs/tags/v0.2.1.zip"
 grin</pre>
 <p class="soft">A parte entre colchetes instala o reconhecimento de fala. Tire se você prefere digitar as notas.</p></section>
 <section><h2>Conectar a sua IA</h2>
@@ -82,6 +82,11 @@ codex mcp add grin -- grin mcp</pre>
 </table><p style="margin-top:20px">Testou? <a href="https://github.com/meunomenaoemarcelo/grin-buddy/issues">Me conta o que quebrou</a>.</p></section>
 <section><h2>O que ele não faz</h2><p>O GRIN não apaga, move nem muda os seus arquivos, e não envia nada para lugar nenhum. O modelo de voz é baixado uma vez. Uma IA que você conectar consegue ler as suas notas e pode enviá-las para a empresa dela. E nada pisca.</p></section>
 <section id="releases"><h2>Novidades</h2>
+<article class="release" id="v0.2.1"><div>
+<time datetime="2026-12-17">17/12/2026</time><h3>GRIN v0.2.1</h3>
+<ul class="soft"><li>Mais seguro quando o sapo e as suas IAs gravam ao mesmo tempo: os arquivos compartilhados têm trava, e nenhuma configuração, resposta ou decisão se perde.</li><li>As pontes do Blender e do OBS agora funcionam no download do Windows, sem Python.</li><li>Código mais limpo: a janela foi dividida em partes, funções longas ficaram mais simples e uma checagem roda a cada mudança.</li><li>Guia novo de como o GRIN funciona por dentro (docs/POR-DENTRO.md).</li></ul>
+<div class="links"><a href="https://github.com/meunomenaoemarcelo/grin-buddy/releases/tag/v0.2.1">Notas da versão</a>
+<a href="https://github.com/meunomenaoemarcelo/grin-buddy/releases/download/v0.2.1/GRIN-windows.zip">ZIP para Windows ↓</a></div></div></article>
 <article class="release" id="v0.2.0"><div>
 <time datetime="2026-12-17">17/12/2026</time><h3>GRIN v0.2.0</h3>
 <ul class="soft"><li>O GRIN detecta 20 apps de mídia no computador. Você escolhe o que ativar.</li><li>Transforme notas em rótulos do Audacity e acompanhe a porcentagem das conversões no HandBrakeCLI.</li><li>Um script opcional do Blender avisa quando o render termina ou é cancelado.</li></ul>

@@ -1,5 +1,23 @@
 [
   {
+    "tag": "v0.2.1",
+    "title": "GRIN 0.2.1",
+    "date": "2026-12-17T20:38:47Z",
+    "windows": true,
+    "en": [
+      "Safer when the frog and your AI agents write at the same time: shared files are locked, so no setting, answer or decision is lost.",
+      "The Blender and OBS bridges now work from the Windows download, without Python.",
+      "Cleaner code: the window is split into parts, long functions were simplified and a code check runs on every change.",
+      "New guide in Portuguese on how GRIN works inside (docs/POR-DENTRO.md)."
+    ],
+    "pt": [
+      "Mais seguro quando o sapo e as suas IAs gravam ao mesmo tempo: os arquivos compartilhados têm trava, e nenhuma configuração, resposta ou decisão se perde.",
+      "As pontes do Blender e do OBS agora funcionam no download do Windows, sem Python.",
+      "Código mais limpo: a janela foi dividida em partes, funções longas ficaram mais simples e uma checagem roda a cada mudança.",
+      "Guia novo de como o GRIN funciona por dentro (docs/POR-DENTRO.md)."
+    ]
+  },
+  {
     "tag": "v0.2.0",
     "title": "GRIN 0.2.0",
     "date": "2026-12-17T20:15:53Z",
