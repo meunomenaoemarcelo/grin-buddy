@@ -13,8 +13,11 @@ jobs:
     environment: pypi
     permissions:
       id-token: write
+      contents: read
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -23,22 +26,48 @@ jobs:
   windows:
     runs-on: windows-latest
     permissions:
-      contents: write
+      contents: read
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: pip install pyinstaller ".[voice]"
+          architecture: x64
+      - run: python -m pip install --only-binary=":all:" --require-hashes -r packaging/requirements-build.txt
+      - run: python -m pip install --no-deps --no-build-isolation .
       - run: pyinstaller --noconfirm packaging/grin.spec
       - run: Compress-Archive -Path dist/GRIN -DestinationPath GRIN-windows.zip
-      - if: github.event_name == 'release'
-        run: gh release upload "$env:RELEASE_TAG" GRIN-windows.zip --clobber
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows
+          path: GRIN-windows.zip
+          if-no-files-found: error
+  publish:
+    needs: windows
+    if: github.event_name == 'release'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      attestations: write
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: windows
+      - run: sha256sum GRIN-windows.zip > SHA256SUMS
+      - uses: actions/attest@v4
+        with:
+          subject-path: GRIN-windows.zip
+          create-storage-record: false
+      - run: gh release upload "$RELEASE_TAG" GRIN-windows.zip SHA256SUMS
         env:
           RELEASE_TAG: ${{ github.event.release.tag_name }}
           GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
   site:
-    needs: windows
+    needs: publish
     if: github.event_name == 'release' && !github.event.release.prerelease
     runs-on: ubuntu-latest
     concurrency: release-site
@@ -49,19 +78,25 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: main
+          persist-credentials: false
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
       - env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          python docs/releases.py
-          git add docs/releases.json docs/index.html docs/pt.html
-          if ! git diff --cached --quiet; then
-            git config user.name "github-actions[bot]"
-            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          gh auth setup-git
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          for attempt in 1 2; do
+            python docs/releases.py
+            git add docs/releases.json docs/index.html docs/pt.html
+            if git diff --cached --quiet; then break; fi
             git commit -m "Refresh the release history"
-            git push origin HEAD:main
-          fi
+            if git push origin HEAD:main; then break; fi
+            if [ "$attempt" = 2 ]; then exit 1; fi
+            git fetch origin main
+            git checkout --detach FETCH_HEAD
+          done
           # Pushes made with GITHUB_TOKEN do not trigger a branch Pages build.
           gh api --method POST 'repos/{owner}/{repo}/pages/builds'

@@ -26,10 +26,17 @@ Ele roda no seu computador. Não tem conta, telemetria nem chave de API.
 
 **Windows, sem Python.** Baixe o `GRIN-windows.zip` da [última versão](https://github.com/meunomenaoemarcelo/grin-buddy/releases/latest), descompacte onde quiser e abra o `grin.exe`. As notas de voz já vêm junto. Para agentes e linha de comando, use o caminho completo do `grin.exe` onde esta página diz `grin`.
 
+Se a versão incluir o arquivo `SHA256SUMS`, baixe-o junto com o ZIP. Antes de descompactar, rode os comandos abaixo no PowerShell com o GitHub CLI instalado. Compare o hash com o valor em `SHA256SUMS` e verifique a origem da compilação. Se os valores forem diferentes ou a verificação falhar, não abra o ZIP.
+
+```powershell
+Get-FileHash .\GRIN-windows.zip -Algorithm SHA256
+gh attestation verify GRIN-windows.zip --repo meunomenaoemarcelo/grin-buddy
+```
+
 **Com Python.** Você precisa do [Python 3.10 ou mais novo](https://www.python.org/downloads/). No terminal:
 
 ```
-pip install "grin-buddy[voice] @ https://github.com/meunomenaoemarcelo/grin-buddy/archive/refs/tags/v0.2.1.zip"
+pip install "grin-buddy[voice] @ https://github.com/meunomenaoemarcelo/grin-buddy/archive/refs/tags/v0.2.1.zip#sha256=09749d3948f088298dec6fea6325d016311942b955c473103e5e031d2c7b5ee0"
 grin
 ```
 

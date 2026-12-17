@@ -36,14 +36,20 @@ def main():
                 continue
             tag = r["tag_name"]
             if not re.fullmatch(r"v[0-9]+(?:\.[0-9]+){2}", tag):
-                raise ValueError(f"Unexpected version {tag}")
-            en, pt = summaries(r)
+                print(f"Skipping unexpected version {tag!r}", file=sys.stderr)
+                continue
+            try:
+                en, pt = summaries(r)
+            except ValueError as error:
+                print(f"Skipping release: {error}", file=sys.stderr)
+                continue
             items.append(dict(tag=tag, title=r["name"] or tag, date=r["published_at"],
                               windows=any(a["name"] == "GRIN-windows.zip" and a["state"] == "uploaded"
                                           for a in r["assets"]), en=en, pt=pt))
     items.sort(key=lambda r: r["date"], reverse=True)
     if not items:
-        raise ValueError("No published releases")
+        print("No valid releases. Keeping existing pages.", file=sys.stderr)
+        return
     (ROOT / "releases.json").write_text(json.dumps(items, indent=2, ensure_ascii=False)+"\n",
                                         encoding="utf8", newline="\n")
     subprocess.run([sys.executable, ROOT / "make_site.py"], check=True)
