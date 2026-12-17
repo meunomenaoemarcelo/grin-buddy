@@ -98,9 +98,10 @@ class Actions:
                 self.say(t("folder_added", path))
 
     def end_setup(self):
-        self.attempt(lambda: store.configure(setup_done=True))
-        self.mode = None
-        self.draw()
+        ok, _ = self.saved(lambda: store.configure(setup_done=True))
+        if ok:
+            self.mode = None
+            self.draw()
 
     def command(self, name, text=""):
         kinds = {"next": "next", "decided": "decision", "stopped": "stopped"}

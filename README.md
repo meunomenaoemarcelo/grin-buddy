@@ -29,7 +29,7 @@ It runs on your computer. There is no account, no telemetry and no API key.
 **With Python.** You need [Python 3.10 or newer](https://www.python.org/downloads/). In a terminal:
 
 ```
-pip install "grin-buddy[voice] @ https://github.com/meunomenaoemarcelo/grin-buddy/archive/refs/tags/v0.2.0.zip"
+pip install "grin-buddy[voice] @ https://github.com/meunomenaoemarcelo/grin-buddy/archive/refs/tags/v0.2.1.zip"
 grin
 ```
 
