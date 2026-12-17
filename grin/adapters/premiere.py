@@ -10,7 +10,7 @@ def premiere_xml(notes, fps, video, duration, width=1920, height=1080):
     ntsc = "TRUE" if exact.denominator == 1001 else "FALSE"
     tempo = f"<rate><timebase>{round(exact)}</timebase><ntsc>{ntsc}</ntsc></rate>"
     video = Path(video)
-    name, uri = escape(video.name), escape(video.absolute().as_uri())
+    name, uri = escape(clean(video.name)), escape(video.absolute().as_uri())
     marks = "".join(
         f"<marker><name>{escape(clean(n['text'])[:60])}</name><comment>{escape(clean(n['text']))}</comment>"
         f"<in>{frame(n['t'], fps)}</in><out>-1</out></marker>" for n in notes)
@@ -27,7 +27,7 @@ def premiere_xml(notes, fps, video, duration, width=1920, height=1080):
             "<audio><channelcount>2</channelcount></audio></media></file>")
     sound = ('<file id="file-1"/><sourcetrack><mediatype>audio</mediatype><trackindex>1</trackindex></sourcetrack>')
     return ('<?xml version="1.0" encoding="UTF-8"?>\n<!DOCTYPE xmeml>\n<xmeml version="4"><sequence id="grin">'
-            f"<name>GRIN review - {escape(video.stem)}</name><duration>{total}</duration>{tempo}"
+            f"<name>GRIN review - {escape(clean(video.stem))}</name><duration>{total}</duration>{tempo}"
             f"<media><video><format><samplecharacteristics>{tempo}{size}</samplecharacteristics></format>"
             f"<track>{clip('v1', file)}</track></video><audio><track>{clip('a1', sound)}</track></audio></media>"
             f"{marks}</sequence></xmeml>\n")

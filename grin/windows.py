@@ -7,6 +7,9 @@ import subprocess
 import sys
 import threading
 
+from grin import safety
+from grin.i18n import t
+
 ON = sys.platform == "win32"
 TOAST = r"""
 [Windows.UI.Notifications.ToastNotificationManager,Windows.UI.Notifications,ContentType=WindowsRuntime] > $null
@@ -26,11 +29,12 @@ def toast(title, text):
     if not ON:
         return
     try:
-        subprocess.Popen(["powershell.exe", "-NoProfile", "-NonInteractive", "-EncodedCommand",
+        program = safety.system_program("WindowsPowerShell", "v1.0", "powershell.exe")
+        subprocess.Popen([program, "-NoProfile", "-NonInteractive", "-EncodedCommand",
                           base64.b64encode(TOAST.encode("utf-16le")).decode()],
-                         env=dict(os.environ, GRIN_TITLE=title[:80], GRIN_TEXT=text[:180]),
+                         env=dict(os.environ, GRIN_TITLE=safety.plain(title, 80), GRIN_TEXT=safety.plain(text, 180)),
                          creationflags=subprocess.CREATE_NO_WINDOW)
-    except OSError:
+    except (OSError, ValueError):
         pass
 
 
@@ -47,9 +51,11 @@ KEYS = {"alt": 1, "ctrl": 2, "shift": 4, "win": 8}
 
 
 def parse_hotkey(text):
+    if not isinstance(text, str) or not text.isascii():
+        raise ValueError(t("bad_hotkey"))
     *mods, key = text.lower().replace(" ", "").split("+")
     if not mods or len(key) != 1 or not key.isalnum() or any(m not in KEYS for m in mods):
-        raise ValueError("A hotkey looks like ctrl+alt+g")
+        raise ValueError(t("bad_hotkey"))
     return sum(KEYS[m] for m in set(mods)), ord(key.upper())
 
 
@@ -59,7 +65,7 @@ def hotkey(text, queue):
         return
     try:
         mods, key = parse_hotkey(text)
-    except ValueError:
+    except (ValueError, TypeError):
         return
 
     def loop():

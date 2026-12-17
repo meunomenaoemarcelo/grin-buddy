@@ -198,7 +198,8 @@ class Rows:
                 self.words(j["step"][:120])
         ended = [j["id"] for j in self.jobs if j["state"] != "running" or j["stale"]]
         low = []
-        for base in {Path(p).anchor for p in [str(store.home()), *store.config()["export_folders"]]}:
+        folders = [str(store.home()), *store.config()["export_folders"]]
+        for base in {Path(p).anchor for p in folders if watch.local_folder(p)}:
             try:
                 free = shutil.disk_usage(base).free / 1e9
             except OSError:

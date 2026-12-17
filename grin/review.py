@@ -8,14 +8,15 @@ import os
 from pathlib import Path
 import re
 import secrets
-import shutil
+import stat
 import subprocess
 import sys
 import threading
+import time
 import urllib.parse
 import webbrowser
 
-from grin import i18n, markers, store
+from grin import cartridge, i18n, markers, safety, store
 
 WEB = Path(__file__).resolve().parent / "web"
 PAGES = {"/": ("index.html", "text/html"), "/app.js": ("app.js", "text/javascript"),
@@ -32,10 +33,11 @@ def has_whisper():
 
 def probe(video):
     """fps, size and duration from ffprobe, or {} when it is not installed."""
-    if not shutil.which("ffprobe"):
+    program = safety.find_program("ffprobe")
+    if not program:
         return {}
     try:
-        out = subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries",
+        out = subprocess.run([program, "-v", "error", "-select_streams", "v:0", "-show_entries",
                               "stream=avg_frame_rate,width,height:format=duration", "-of", "json", str(video)],
                              capture_output=True, timeout=20, **HIDDEN).stdout
         d = json.loads(out)
@@ -116,7 +118,7 @@ def transcribe(audio):
 
 
 class Review:
-    """One recording. States: ready, recording, transcribing, edit, saved."""
+    """One recording. States: ready, recording, transcribing, edit, saving, saved."""
 
     def __init__(self, video):
         self.video = Path(video).resolve()
@@ -134,6 +136,8 @@ class Review:
 
     def start(self):
         with self.lock:
+            if self.state in ("saving", "closed"):
+                raise ValueError(i18n.t("busy"))
             if self.state in ("recording", "transcribing"):
                 raise ValueError("Already recording")
             self.folder = store.folder("reviews") / (datetime.now().strftime("%Y%m%d-%H%M%S-") + secrets.token_hex(3))
@@ -160,12 +164,14 @@ class Review:
             self.notes = [n for n in typed if n["text"]]
             voice = self.folder / "voice.webm"
             talk = voice.is_file() and voice.stat().st_size > 0
-            self.state = "transcribing" if talk and has_whisper() else "edit"
-            if talk and not has_whisper():
-                self.error = "no-whisper"
             store.write(self.folder / "session.json", dict(video=str(self.video), track=track, typed=typed))
-            if self.state == "transcribing":
+            if talk and has_whisper():
+                # listen takes this lock before publishing any results.
                 threading.Thread(target=self.listen, args=(voice, track), daemon=True).start()
+                self.state = "transcribing"
+            else:
+                self.state = "edit"
+                self.error = "no-whisper" if talk else ""
 
     def listen(self, voice, track):
         error = ""
@@ -187,28 +193,42 @@ class Review:
                       by="voice" if n.get("by") == "voice" else "typed") for n in d["notes"][:5000]]
         notes = sorted((n for n in notes if n["text"]), key=lambda n: n["t"])
         with self.lock:
+            if self.state == "saving":
+                raise ValueError(i18n.t("busy"))
             if self.state not in ("edit", "saved"):
                 raise ValueError("Nothing to save yet")
+            previous, self.state = self.state, "saving"
+        try:
             self.pictures(notes)
             review = dict(video=str(self.video), video_name=self.video.name, fps=fps, start=d["start"].strip(),
                           width=self.info.get("width"), height=self.info.get("height"),
                           duration=self.info.get("duration") or max([n["t"] for n in notes], default=0) + 1,
                           created=datetime.now().astimezone().isoformat(timespec="seconds"), notes=notes)
-            self.files = markers.export(self.folder, review)
-            self.notes, self.state, self.error = notes, "saved", ""
-            store.write(store.home() / "latest-review.json", dict(folder=str(self.folder)))
+            files = markers.export(self.folder, review)
+            store.write(store.home() / "latest-review.json", dict(folder=str(self.folder.absolute())))
+        except Exception:
+            with self.lock:
+                self.state = previous
+            raise
+        with self.lock:
+            self.files, self.notes, self.state, self.error = files, notes, "saved", ""
 
     def pictures(self, notes):
         """One small frame per note, so an agent can see what you were talking about. Needs ffmpeg."""
-        if not shutil.which("ffmpeg"):
+        program = safety.find_program("ffmpeg")
+        if not program:
             return
         (self.folder / "frames").mkdir(exist_ok=True)
+        deadline = time.monotonic() + 60
         for i, n in enumerate(notes[:200], 1):
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                break
             name = f"frames/{i:03}.jpg"
             try:
-                subprocess.run(["ffmpeg", "-v", "error", "-nostdin", "-y", "-ss", f"{n['t']:.3f}", "-i",
+                subprocess.run([program, "-v", "error", "-nostdin", "-y", "-ss", f"{n['t']:.3f}", "-i",
                                 str(self.video), "-frames:v", "1", "-vf", "scale=960:-2", str(self.folder / name)],
-                               timeout=30, capture_output=True, **HIDDEN)
+                               timeout=min(30, remaining), capture_output=True, **HIDDEN)
             except (OSError, subprocess.SubprocessError):
                 return
             if (self.folder / name).is_file():
@@ -218,21 +238,34 @@ class Review:
 def latest():
     """The last saved review, or None."""
     folder = store.read(store.home() / "latest-review.json").get("folder")
-    if not isinstance(folder, str):
+    try:
+        path = cartridge.local(folder)
+        root = (store.home() / "reviews").absolute()
+        if path.parent != root or path.name == "..":
+            return None
+        # A junction may redirect to a network share. Check before descending.
+        for directory in (root, path):
+            info = directory.lstat()
+            if not stat.S_ISDIR(info.st_mode) or getattr(info, "st_file_attributes", 0) & stat.FILE_ATTRIBUTE_REPARSE_POINT:
+                return None
+        file = path / "review.json"
+    except (ValueError, OSError, RuntimeError):
         return None
-    d = store.read(Path(folder) / "review.json", limit=16 * 1024 * 1024)
+    d = store.read(file, limit=LIMIT)
     return d | dict(folder=folder) if d else None
 
 
 class Handler(BaseHTTPRequestHandler):
     protocol_version = "HTTP/1.1"
-    timeout = 60
+    timeout = 10
 
     def log_message(self, *_):
         pass
 
     def head(self, code, kind, length, **extra):
         self.send_response(code)
+        if self.close_connection:
+            self.send_header("Connection", "close")
         self.send_header("Content-Type", kind)
         self.send_header("Content-Length", str(length))
         self.send_header("Cache-Control", "no-store")
@@ -267,6 +300,7 @@ class Handler(BaseHTTPRequestHandler):
             self.head(200, kind + "; charset=utf-8", len(body))
             return self.wfile.write(body)
         if not self.allowed(urllib.parse.parse_qs(url.query)):
+            self.close_connection = True
             return self.reply(403, error="Open the review from GRIN")
         if url.path == "/status":
             return self.reply(**self.server.review.describe())
@@ -331,7 +365,7 @@ class Handler(BaseHTTPRequestHandler):
                 return self.reply(404, error="Not found")
             action()
             self.reply(**review.describe())
-        except (ValueError, KeyError, TypeError) as e:
+        except (ValueError, KeyError, TypeError, AttributeError, RecursionError, OverflowError) as e:
             self.reply(400, error=str(e))
         except OSError as e:
             self.reply(507, error=str(e))
@@ -339,6 +373,26 @@ class Handler(BaseHTTPRequestHandler):
 
 class Server(ThreadingHTTPServer):
     daemon_threads = True
+
+    def __init__(self, *args, **kwargs):
+        self.slots = threading.BoundedSemaphore(16)
+        super().__init__(*args, **kwargs)
+
+    def process_request(self, request, address):
+        if not self.slots.acquire(blocking=False):
+            self.shutdown_request(request)
+            return
+        try:
+            super().process_request(request, address)
+        except Exception:
+            self.slots.release()
+            raise
+
+    def process_request_thread(self, request, address):
+        try:
+            super().process_request_thread(request, address)
+        finally:
+            self.slots.release()
 
     def handle_error(self, request, address):
         if not isinstance(sys.exc_info()[1], (ConnectionError, TimeoutError)):   # a closed tab is not an error

@@ -85,7 +85,7 @@ class Adapters(unittest.TestCase):
         self.assertTrue(r.done)
 
     def test_no_implicit_conversion_or_overwrite(self):
-        with mock.patch("subprocess.Popen") as launch, mock.patch("shutil.which", return_value="HandBrakeCLI"):
+        with mock.patch("subprocess.Popen") as launch, mock.patch("grin.safety.find_program", return_value="HandBrakeCLI"):
             with self.assertRaises(ValueError):
                 run(["HandBrakeCLI", "-o", str(self.root / "new.mp4")])
             adapters.save({"handbrake"})
@@ -95,7 +95,7 @@ class Adapters(unittest.TestCase):
 
     def test_handbrake_exit_and_interrupt(self):
         adapters.save({"handbrake"})
-        with mock.patch("subprocess.Popen") as launch, mock.patch("shutil.which", return_value="HandBrakeCLI"), \
+        with mock.patch("subprocess.Popen") as launch, mock.patch("grin.safety.find_program", return_value="HandBrakeCLI"), \
                 mock.patch("sys.stdout", io.StringIO()):
             proc = launch.return_value.__enter__.return_value
             proc.stdout = [b'Progress: {"State":"WORKDONE","WorkDone":{"Error":0}}']

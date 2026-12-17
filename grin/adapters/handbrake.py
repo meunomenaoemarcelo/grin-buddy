@@ -1,12 +1,12 @@
 """Interpret only HandBrakeCLI's JSON progress stream for an explicit conversion."""
+from contextlib import suppress
 import json
 import os
 from pathlib import Path
-import shutil
-import subprocess
 import sys
 
-from grin import adapters, progress
+from grin import adapters, progress, safety
+from grin.run import child, echo
 from grin.i18n import t
 
 
@@ -65,19 +65,24 @@ def output_path(args):
     return Path(outputs[0])
 
 
-def echo(line):
-    """Pass HandBrakeCLI's own output through, untouched."""
-    if hasattr(sys.stdout, "buffer"):
-        sys.stdout.buffer.write(line)
-        sys.stdout.buffer.flush()
+def completed(output):
+    try:
+        return output.is_file() and output.stat().st_size > 0
+    except OSError:
+        return False
+
+
+def encoder(name):
+    if "handbrake" not in adapters.choices():
+        raise ValueError(t("hb_enable"))
+    program = safety.find_program(name)
+    if not program:
+        raise ValueError(t("no_cli"))
+    return program
 
 
 def convert(command, name=None, id=None):
-    if "handbrake" not in adapters.choices():
-        raise ValueError(t("hb_enable"))
-    program = shutil.which(command[0])
-    if not program:
-        raise ValueError(t("no_cli"))
+    program = encoder(command[0])
     args = command[1:]
     output = output_path(args)
     job = id or "handbrake-" + progress.output_key(output)
@@ -89,24 +94,27 @@ def convert(command, name=None, id=None):
         nonlocal active
         active = active and "handbrake" in adapters.choices()
         if active:
-            progress.mark(job, name, 100 if state == "ok" else reader.pct, step, state, source="handbrake")
+            with suppress(OSError):
+                progress.mark(job, name, 100 if state == "ok" else reader.pct, step, state, source="handbrake")
 
     if "--json" not in args:
         args.append("--json")
-    with subprocess.Popen([program, *args], stdout=subprocess.PIPE) as process:
-        try:
+    out = getattr(sys.stdout, "buffer", None)
+    try:
+        with child([program, *args]) as process:
             publish()
             for line in process.stdout:
-                echo(line)
+                out = echo(out, line)
                 if active and reader.read(line.decode("utf-8", "replace").strip()):
                     publish(step=reader.step)
             code = process.wait()
-        except KeyboardInterrupt:
-            process.terminate()
-            process.wait()
-            publish("error", t("cancelled"))
-            return 130
-    if code or not reader.done or not output.is_file() or not output.stat().st_size:
+    except KeyboardInterrupt:
+        publish("error", t("cancelled"))
+        return 130
+    except BaseException:
+        publish("error", t("hb_failed"))
+        raise
+    if code or not reader.done or not completed(output):
         publish("error", t("hb_failed"))
         return code or 1
     publish("ok")

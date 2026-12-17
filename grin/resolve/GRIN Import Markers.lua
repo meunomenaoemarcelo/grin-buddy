@@ -2,7 +2,7 @@
 -- Open the timeline you exported for the review first. Running it twice does not duplicate markers.
 if not io or not io.open then print("GRIN: @resolve_no_read@"); return end
 local home = os.getenv("GRIN_HOME")
-if not home then
+if not home or home == "" then
   if os.getenv("LOCALAPPDATA") then home = os.getenv("LOCALAPPDATA") .. "/GRIN"
   else
     local user = os.getenv("HOME") or "."

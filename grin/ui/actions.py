@@ -8,6 +8,13 @@ from grin.i18n import t
 from grin.ui.theme import BG, TEXT, SOFT, LINE, FIELD, ACTIVE, HOVER, GREEN, AMBER, RED, COLS, TABS, PAGE, COMMANDS, LOW_DISK  # noqa: F401
 
 
+def close_server(server):
+    try:
+        server.shutdown()
+    finally:
+        server.server_close()
+
+
 class Actions:
     # ---- actions
     def attempt(self, action, *values):
@@ -51,7 +58,8 @@ class Actions:
                 return self.start_review(path)
             cartridge.insert(cartridge.create(path))
             self.tab, self.mode = "project", None
-            self.say(t("inserted", cartridge.active()[1]["name"]), 3)
+            active = cartridge.active()
+            self.say(t("inserted", active[1]["name"]) if active else t("empty_1"), 3)
         self.attempt(go)
 
     def choose_project(self):
@@ -68,9 +76,10 @@ class Actions:
         self.draw()
 
     def eject(self):
-        cartridge.eject()
-        self.mode = None
-        self.say(t("ejected"), 3)
+        if self.saved(cartridge.eject)[0]:
+            self.mode = None
+            self.value.set("")
+            self.say(t("ejected"), 3)
 
     def choose_video(self):
         types = [("Video", " ".join("*" + x for x in sorted(review.TYPES)))]
@@ -79,9 +88,16 @@ class Actions:
             self.attempt(self.start_review, path)
 
     def start_review(self, path):
-        server = review.serve(path)
-        if self.server and self.server.review.state not in ("recording", "transcribing"):
-            threading.Thread(target=self.server.shutdown, daemon=True).start()
+        if self.server:
+            previous = self.server.review
+            with previous.lock:
+                if previous.state in ("recording", "transcribing", "saving"):
+                    return self.say(t("review_busy"))
+                server = review.serve(path)
+                previous.state = "closed"
+            threading.Thread(target=close_server, args=(self.server,), daemon=True).start()
+        else:
+            server = review.serve(path)
         self.server, self.tab = server, "review"
         self.draw()
 
@@ -104,6 +120,8 @@ class Actions:
             self.draw()
 
     def command(self, name, text=""):
+        if self.mode == "eject":
+            self.mode = None
         kinds = {"next": "next", "decided": "decision", "stopped": "stopped"}
         if name in kinds:
             if not text:
@@ -138,13 +156,12 @@ class Actions:
 
     def submit(self):
         typed = self.value.get().strip()
-        if self.mode == "eject":
+        if self.mode == "eject" and not typed.startswith("/"):
             if typed:
                 try:
                     cartridge.note("stopped", typed)
                 except (ValueError, OSError) as e:    # keep the cartridge in, so the note can be saved again
                     return self.say(t("busy") if isinstance(e, store.Busy) else str(e), 8)
-            self.value.set("")
             return self.eject()
         if not typed:
             return

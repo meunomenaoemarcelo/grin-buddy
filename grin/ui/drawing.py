@@ -7,6 +7,15 @@ from grin.i18n import t
 from grin.ui.theme import BG, TEXT, SOFT, LINE, FIELD, ACTIVE, HOVER, GREEN, AMBER, RED, COLS, TABS, PAGE, COMMANDS, LOW_DISK  # noqa: F401
 
 
+def on_monitor(x, y):
+    import ctypes
+    from ctypes.wintypes import POINT
+    monitor = ctypes.windll.user32.MonitorFromPoint
+    monitor.argtypes = (POINT, ctypes.c_uint)
+    monitor.restype = ctypes.c_void_p
+    return bool(monitor(POINT(x, y), 0))
+
+
 class Drawing:
     # ---- drawing
     def put(self, text, x, y, color=TEXT, kind="n", anchor="w", room=None):
@@ -25,11 +34,19 @@ class Drawing:
         self.box(x, y, a, b, HOVER if self.hover == key else fill, line)
 
     def face(self):
+        now = time.monotonic()
+        if now >= getattr(self, "change_after", 0):
+            frame = self.requested_face(now)
+            if frame != getattr(self, "frame", None):
+                self.frame, self.change_after = frame, now + 0.8
+        return self.frame
+
+    def requested_face(self, now):
         if self.server and self.server.review.state == "recording":
             return frog.lines("work")
         if self.questions or self.mode:
             return frog.lines("ask")
-        if self.message and time.monotonic() < self.until:
+        if self.message and now < self.until:
             return frog.lines("happy")
         states = {j["state"] for j in self.jobs if not j["stale"]}
         for state, name in (("error", "sad"), ("running", "work"), ("ok", "happy")):
@@ -37,7 +54,7 @@ class Drawing:
                 return frog.lines(name)
         if self.tab or store.config()["focus"]:
             return frog.lines("awake")
-        return frog.idle(time.monotonic() - self.born)
+        return frog.idle(now - self.born)
 
     def draw(self):
         if self.grab and self.moved:
@@ -127,11 +144,15 @@ class Drawing:
         w, h = round(w), round(h)
         sw, sh = self.root.winfo_screenwidth(), self.root.winfo_screenheight()
         x, bottom = self.place.get("x"), self.place.get("bottom")
-        if not isinstance(x, (int, float)) or not isinstance(bottom, (int, float)):
+        if not all(isinstance(v, (int, float)) and -2**30 < v < 2**30 for v in (x, bottom)):
             x, bottom = sw - w - 24, sh - 64
-        elif not windows.ON:    # several screens may sit at negative positions on Windows
-            x, bottom = min(max(0, x), sw - w), min(max(h, bottom), sh)
-        wanted = f"{w}x{h}{round(x):+d}{round(bottom - h):+d}"
+        if windows.ON:
+            if not on_monitor(round(x + w / 2), round(bottom - h / 2)):
+                x, bottom = sw - w - 24, sh - 64
+        else:
+            x, bottom = max(0, min(x, sw - w)), max(h, min(bottom, sh))
+        # Tk interprets a bare negative offset as distance from the right/bottom.
+        wanted = f"{w}x{h}+{round(x)}+{round(bottom - h)}"
         if wanted != getattr(self, "shape", None) or self.moved:
             self.shape, self.moved = wanted, False
             self.root.geometry(wanted)

@@ -2,7 +2,7 @@
 -- It only reads the render queue. It runs until Resolve closes or you run it again.
 if not io or not io.open then print("GRIN: @resolve_no_write@"); return end
 local home = os.getenv("GRIN_HOME")
-if not home then
+if not home or home == "" then
   if os.getenv("LOCALAPPDATA") then home = os.getenv("LOCALAPPDATA") .. "/GRIN"
   else
     local user = os.getenv("HOME") or "."

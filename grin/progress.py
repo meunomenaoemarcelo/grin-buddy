@@ -3,12 +3,12 @@
 Any script, render or AI agent can write these files. The frog only reads them.
 """
 import hashlib
-import math
 import os
 import re
 import time
 
 from grin import store
+from grin.safety import plain
 
 STATES = ("running", "ok", "error")
 STALE = 10 * 60       # no news for this long: "stopped reporting"
@@ -32,31 +32,32 @@ def mark(id, name=None, pct=None, step="", state="running", eta=None, source="sc
         raise ValueError("id: use letters, numbers, spaces, dots, dashes and underscores (up to 80)")
     if state not in STATES:
         raise ValueError("state must be running, ok or error")
-    if pct is not None and (isinstance(pct, bool) or not isinstance(pct, (int, float)) or not 0 <= pct <= 100):
+    if pct is not None and (not store.finite(pct) or not 0 <= pct <= 100):
         raise ValueError("pct must be a number from 0 to 100")
     path = store.folder("progress") / f"{id}.json"
     old, now = store.read(path), time.time()
-    if old.get("state") != "running" or not isinstance(old.get("started"), (int, float)):
+    if old.get("state") != "running" or not store.finite(old.get("started")):
         old = {}
     started = old.get("started", now)
-    first = old.get("first") if isinstance(old.get("first"), list) and len(old["first"]) == 2 else None
+    first = _baseline(old.get("first"))
     if pct is not None and (not first or pct < first[1]):
         first = [now, pct]
     if state != "running":
         eta = None
     elif eta is None and pct is not None and first and pct > first[1] and now > first[0]:
         eta = (100 - pct) * (now - first[0]) / (pct - first[1])
-    data = dict(id=id, name=str(name or old.get("name") or id)[:120], pct=pct, step=str(step or "")[:200],
-                state=state, started=started, updated=now, eta=None if eta is None else max(0, round(eta)),
-                source=str(source)[:40], pid=os.getpid())
+    data = dict(id=id, name=plain(name or old.get("name") or id, 120), pct=pct, step=plain(step or "", 200),
+                state=state, started=started, updated=now, eta=max(0, round(eta)) if store.finite(eta) else None,
+                source=plain(source, 40), pid=os.getpid())
     if first:
         data["first"] = first
     store.write(path, data)
     return data
 
 
-def _number(value):
-    return isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value)
+def _baseline(value):
+    if isinstance(value, list) and len(value) == 2 and all(map(store.finite, value)) and 0 <= value[1] <= 100:
+        return value
 
 
 def items(now=None):
@@ -66,7 +67,7 @@ def items(now=None):
     enabled = None
     for path in store.folder("progress").glob("*.json"):
         d = store.read(path)
-        if d.get("state") not in STATES or not _number(d.get("started")) or not _number(d.get("updated")):
+        if d.get("state") not in STATES or not store.finite(d.get("started")) or not store.finite(d.get("updated")):
             continue
         if d["state"] == "running" and d.get("source") in ("handbrake", "blender", "obs"):
             if enabled is None:
@@ -77,12 +78,12 @@ def items(now=None):
         age = now - d["updated"]
         if d["state"] != "running" and age > KEEP or age > 24 * 3600:
             continue
-        pct = d.get("pct") if _number(d.get("pct")) and 0 <= d["pct"] <= 100 else None
-        eta = d.get("eta") if _number(d.get("eta")) and d["eta"] >= 0 else None
-        found.append(dict(id=path.stem, name=str(d.get("name") or path.stem)[:120], pct=pct,
-                          step=str(d.get("step") or "")[:200], state=d["state"], started=d["started"],
-                          updated=d["updated"], eta=None if eta is None else max(0, eta - age),
-                          source=str(d.get("source") or "")[:40], stale=d["state"] == "running" and age > STALE))
+        pct = d.get("pct") if store.finite(d.get("pct")) and 0 <= d["pct"] <= 100 else None
+        eta = d.get("eta") if store.finite(d.get("eta")) and d["eta"] >= 0 else None
+        found.append(dict(id=path.stem, name=plain(d.get("name") or path.stem, 120), pct=pct,
+                          step=plain(d.get("step") or "", 200), state=d["state"], started=d["started"],
+                          updated=d["updated"], eta=None if eta is None else max(0, eta - max(0, age)),
+                          source=plain(d.get("source") or "", 40), stale=d["state"] == "running" and age > STALE))
     order = {"running": 0, "error": 1, "ok": 2}
     return sorted(found, key=lambda d: (order[d["state"]], -d["updated"]))
 

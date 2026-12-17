@@ -5,7 +5,7 @@ from pathlib import Path
 import threading
 import time
 
-from grin import adapters, apps, progress, store
+from grin import adapters, apps, progress, safety, store
 from grin.i18n import t
 
 VIDEO = {".mp4", ".mov", ".mxf", ".mkv", ".avi", ".m4v", ".webm", ".mpg"}
@@ -32,7 +32,7 @@ def subscriptions():
 
 
 def local_folder(value):
-    if not isinstance(value, str) or value.startswith(("//", "\\\\")):
+    if safety.network_path(value):
         return False
     info = apps.local_info(Path(value))
     return bool(info and stat.S_ISDIR(info.st_mode))
@@ -99,6 +99,16 @@ def scan(base, extensions):
     return files
 
 
+def grin_run(args):
+    """Recognize grin run, python grin.py run and python -m grin run."""
+    if not args:
+        return False
+    program = Path(args[0]).stem.casefold()
+    if program.startswith("python"):
+        args = args[2:] if args[1:2] == ["-m"] else args[1:]
+    return len(args) >= 2 and Path(args[0]).stem.casefold() == "grin" and args[1] == "run"
+
+
 class Watcher:
     def __init__(self):
         self.files = {}       # path -> [(size, mtime), last change, job id or None]
@@ -161,8 +171,7 @@ class Watcher:
             if (p.info["name"] or "").lower() not in ("ffmpeg", "ffmpeg.exe"):
                 continue
             try:
-                parents = " ".join(" ".join(x.cmdline()) for x in p.parents()[:3])
-                if "grin" in parents and " run " in parents:
+                if any(grin_run(parent.cmdline()) for parent in p.parents()[:3]):
                     continue   # grin run already reports it
                 args = p.cmdline()
             except (psutil.Error, OSError):
