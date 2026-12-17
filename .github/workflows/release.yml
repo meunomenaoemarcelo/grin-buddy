@@ -1,0 +1,39 @@
+name: release
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  pypi:
+    # Turn on after adding the trusted publisher on pypi.org: gh variable set PYPI_READY --body true
+    if: vars.PYPI_READY == 'true'
+    runs-on: ubuntu-latest
+    environment: pypi
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install build && python -m build
+      - uses: pypa/gh-action-pypi-publish@release/v1
+  windows:
+    runs-on: windows-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install pyinstaller ".[voice]"
+      - run: pyinstaller --noconfirm packaging/grin.spec
+      - run: Compress-Archive -Path dist/GRIN -DestinationPath GRIN-windows.zip
+      - if: github.event_name == 'release'
+        run: gh release upload "$env:RELEASE_TAG" GRIN-windows.zip --clobber
+        env:
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+          GH_TOKEN: ${{ github.token }}
