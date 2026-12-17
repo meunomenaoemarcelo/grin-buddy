@@ -28,6 +28,12 @@ jobs:
         with:
           python-version: ${{ matrix.python }}
       - run: pip install .
+      - name: Import the installed package, not the checkout
+        working-directory: ${{ runner.temp }}
+        run: >
+          python -c "import grin, grin.ui.rows, grin.ui.actions, grin.ui.mouse, grin.ui.drawing, grin.adapters, grin.mcp;
+          from importlib.resources import files; assert (files('grin') / 'web' / 'index.html').is_file();
+          assert 'site-packages' in grin.__file__, grin.__file__; print(grin.__version__)"
       - if: runner.os == 'Linux'
         run: |
           sudo apt-get update && sudo apt-get install -y xvfb ffmpeg

@@ -6,6 +6,7 @@ import sys
 import tempfile
 import textwrap
 import unittest
+from unittest import mock
 
 WRITER = textwrap.dedent("""
     import sys
@@ -28,22 +29,33 @@ class Lock(unittest.TestCase):
             from grin import store
             d = store.read(Path(home) / "count.json")
             self.assertEqual((d["a"], d["b"], d["c"], d["total"]), (40, 40, 40, 120))
-            self.assertFalse((Path(home) / "count.json.lock").exists())
 
-    def test_stale_lock_is_taken_over(self):
+    def test_lock_of_a_dead_process_is_released(self):
         with tempfile.TemporaryDirectory() as home:
-            os.environ["GRIN_HOME"] = home
-            try:
+            env = dict(os.environ, GRIN_HOME=home, PYTHONPATH=str(Path(__file__).resolve().parents[1]))
+            hold = "import os, sys; from grin import store\nwith store.locked(store.home() / 'x.json'):\n    os._exit(0)"
+            self.assertEqual(subprocess.run([sys.executable, "-c", hold], env=env, timeout=60).returncode, 0)
+            with mock.patch.dict(os.environ, GRIN_HOME=home):
                 from grin import store
-                lock = Path(home) / "x.json.lock"
-                lock.write_text("")
-                os.utime(lock, (1, 1))
-                with store.locked(Path(home) / "x.json"):
+                with store.locked(Path(home) / "x.json", wait=1):
                     pass
-                self.assertFalse(lock.exists())
-            finally:
-                del os.environ["GRIN_HOME"]
 
+    def test_busy_after_wait(self):
+        with tempfile.TemporaryDirectory() as home:
+            env = dict(os.environ, GRIN_HOME=home, PYTHONPATH=str(Path(__file__).resolve().parents[1]))
+            hold = ("import sys, time; from grin import store\nwith store.locked(store.home() / 'x.json'):\n"
+                    "    print('in', flush=True); time.sleep(5)")
+            p = subprocess.Popen([sys.executable, "-c", hold], env=env, stdout=subprocess.PIPE, text=True)
+            try:
+                self.assertEqual(p.stdout.readline().strip(), "in")
+                with mock.patch.dict(os.environ, GRIN_HOME=home):
+                    from grin import store
+                    with self.assertRaises(store.Busy):
+                        with store.locked(Path(home) / "x.json", wait=0.3):
+                            pass
+            finally:
+                p.kill()
+                p.wait()
 
 if __name__ == "__main__":
     unittest.main()

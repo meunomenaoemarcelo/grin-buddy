@@ -110,14 +110,13 @@ def active():
 
 
 def note(kind, text):
-    """kind: stopped, next or decision."""
+    """kind: stopped, next or decision. Writes to the cartridge that was active when it was called."""
     text = " ".join(str(text).split())[:500]
-    check(active(), "No cartridge inserted")
-    file = active()[0]
+    now = active()
+    check(now, "No cartridge inserted")
+    file = now[0]
     with store.locked(file):    # an agent and the frog may write decisions at the same time
-        now = active()
-        check(now, "No cartridge inserted")
-        file, d = now
+        d = validate(store.read(file))
         if kind == "decision":
             check(text, "Write the decision")
             d["decisions"] = (d["decisions"] + [dict(text=text, when=datetime.now().isoformat(timespec="minutes"))])[-500:]

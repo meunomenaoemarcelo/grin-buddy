@@ -10,7 +10,7 @@ from grin.adapters.resolve import edl
 from grin.timing import clean, frame, rate, start_frames, timecode
 
 # Kept importable from here for scripts written against GRIN 0.1.
-__all__ = ["clock", "cell", "export", "premiere_xml", "edl", "rate", "start_frames"]
+__all__ = ["clock", "cell", "export", "clean", "frame", "timecode", "premiere_xml", "edl", "rate", "start_frames"]
 
 
 def clock(t):

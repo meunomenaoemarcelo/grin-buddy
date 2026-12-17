@@ -51,15 +51,15 @@ def answer(id, option):
 def wait(id, seconds):
     """Answer or None. Between checks it only looks at the file's timestamp, which costs almost nothing."""
     end = time.monotonic() + seconds
+    path = store.folder("asks") / f"{get(id)['id']}.json"
+    seen = _stamp(path)       # stamp first, then read: an answer written in between is seen next time
     d = get(id)
-    path = store.folder("asks") / f"{d['id']}.json"
-    seen = _stamp(path)
     while d.get("answer") is None and time.monotonic() < end:
         time.sleep(0.25)
         stamp = _stamp(path)
         if stamp != seen:
             seen, d = stamp, get(id)
-    return d.get("answer")
+    return d.get("answer") if d.get("answer") is not None else get(id).get("answer")
 
 
 def _stamp(path):

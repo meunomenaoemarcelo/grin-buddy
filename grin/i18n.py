@@ -133,6 +133,8 @@ WORDS = {
     "eject_anyway": ("Eject without a note", "Ejetar sem anotar"), "cancel": ("Cancel", "Cancelar"),
     "inserted": ("{0} inserted", "{0} encaixado"), "ejected": ("Ejected. See you!", "Ejetado. Até logo!"),
     "saved": ("Noted.", "Anotado."),
+    "busy": ("Another GRIN window is saving this. Try again in a moment.",
+             "Outra janela do GRIN está salvando isso. Tente de novo em instantes."),
     "hotkey_taken": ("{0} is unavailable. Try grin set hotkey {1} and restart GRIN.",
                      "{0} indisponível. Tente grin set hotkey {1} e reinicie o GRIN."),
     "review_1": ("Watch your cut and say what to change.", "Assista ao corte e fale o que mudar."),

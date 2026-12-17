@@ -5,8 +5,9 @@ Leva uns 40 minutos com o código aberto ao lado.
 
 ## A ideia central: tudo é arquivo
 
-O GRIN não tem servidor nem banco de dados. Cada coisa que ele sabe é um arquivo JSON pequeno numa pasta
-(`%LOCALAPPDATA%\GRIN` no Windows):
+O GRIN não tem banco de dados nem servidor rodando o tempo todo. Só abre dois servidores pequenos, quando
+precisa: o da revisão por voz (local, enquanto a página está aberta) e o MCP (quando um agente o chama).
+Cada coisa que ele sabe é um arquivo JSON pequeno numa pasta (`%LOCALAPPDATA%\GRIN` no Windows):
 
 | Pasta ou arquivo | O que guarda | Quem escreve | Quem lê |
 |---|---|---|---|
@@ -17,17 +18,21 @@ O GRIN não tem servidor nem banco de dados. Cada coisa que ele sabe é um arqui
 | `config.json`, `adapters.json`, `watches.json` | suas escolhas | o sapo e `grin set` | todo mundo |
 
 Por isso qualquer programa, em qualquer linguagem, conversa com o GRIN: basta escrever um arquivo.
-E se o sapo fechar, nada se perde.
+E se o sapo fechar, o que já foi gravado continua lá. (Uma nota ainda sendo digitada, por exemplo, se perde.)
 
 ## 1. `store.py`: ler e gravar sem estragar nada (comece aqui)
 
 - `read(path)` devolve um dicionário, ou `{}` se o arquivo não existe, está quebrado ou é grande demais. Nunca dá erro.
 - `write_text` grava num arquivo temporário e depois troca de uma vez (`os.replace`). Quem estiver lendo
   nunca vê metade de um arquivo. No Windows, se outro programa estiver segurando o arquivo, ele tenta de novo algumas vezes.
-- `locked(path)` é uma trava entre processos: cria `<arquivo>.lock` e só um processo por vez entra.
-  Use sempre que for **ler, mudar e gravar** o mesmo arquivo que outro processo também muda (configuração,
-  decisões de um cartucho). Sem ela, o último a gravar apaga a mudança do outro. Uma trava com mais de 15 s
-  é sobra de um programa que caiu e é tomada de volta.
+- `locked(path)` é uma trava entre processos, feita pelo próprio sistema operacional sobre o arquivo
+  `<arquivo>.lock`. Use sempre que for **ler, mudar e gravar** o mesmo arquivo que outro processo também muda
+  (configuração, decisões de um cartucho). Sem ela, o último a gravar apaga a mudança do outro.
+  - Se um processo cair segurando a trava, o sistema solta sozinho. O arquivo `.lock` fica no disco e não atrapalha.
+  - Quem espera mais de 3 s recebe `store.Busy`; o sapo mostra "tente de novo".
+  - Não é reentrante: dentro de um `locked(x)`, não chame `locked(x)` de novo (nem `configure()`, que já trava).
+- `update_config(função)` lê a configuração, aplica a sua função e grava, tudo dentro da trava. Use para
+  mudanças que dependem do valor atual (somar uma pasta à lista, ligar e desligar o foco).
 
 ## 2. `progress.py`: o protocolo de progresso
 
@@ -41,16 +46,22 @@ E se o sapo fechar, nada se perde.
 
 - `grin run -- ffmpeg ...` roda o comando, lê a saída dele e transforma em `progress.mark`. O `Reader` de `run.py`
   entende ffmpeg e Blender.
-- `adapters/` tem um arquivo por app (Resolve, Premiere, Audacity, HandBrake, Blender...). Cada um diz como
-  detectar o app, que tipo de arquivo ele exporta e em que formato as notas viram marcadores.
-  `adapters/__init__.py` tem o registro (`REGISTRY`) e as escolhas da pessoa (`choices()`): **nada funciona sem ela aceitar**.
-- `watch.py` vigia as pastas de export. Um arquivo novo vira um trabalho; quando ele passa 20 s sem mudar e
-  dá para abrir, vira "pronto". É uma suposição: uma pausa longa no meio do export engana.
+- `apps.py` detecta os apps instalados (nomes no registro do Windows, pastas de programas, `.app` e `.desktop`).
+- `adapters/__init__.py` tem o registro dos 20 apps (`REGISTRY`): o tipo de mídia de cada um e o formato das notas.
+  A maioria usa as folhas genéricas de `adapters/sheets.py`. Só alguns têm arquivo próprio: `premiere.py` (XML),
+  `resolve.py` (EDL), `audacity.py` (rótulos), `handbrake.py` (progresso da CLI), `blender.py` e `obs.py` (pontes)
+  e `aftereffects.py`.
+- As **integrações opcionais** (HandBrake, Blender, OBS) só funcionam depois que a pessoa aceita (`choices()`).
+  Os arquivos de marcadores do Premiere e do Resolve saem de toda revisão, sem precisar ativar nada.
+- `watch.py` vigia as pastas de export. Um arquivo que **está crescendo** vira um trabalho; quando ele passa 20 s
+  sem mudar e dá para abrir, vira "pronto". Um arquivo que já aparece completo na primeira olhada é ignorado,
+  exceto imagens avulsas numa pasta de app que você ativou. É uma suposição: uma pausa longa no meio do export engana.
 
 ## 4. `review.py`: a revisão por voz (a parte mais delicada)
 
 1. `serve(video)` sobe um servidor só em `127.0.0.1`, numa porta aleatória, com uma chave secreta na URL.
-   `allowed()` recusa qualquer pedido sem a chave ou vindo de outro site.
+   Os arquivos da página (HTML, JS, CSS) são públicos, porque não têm nada seu. Todo o resto (vídeo, áudio,
+   notas) passa por `allowed()`, que recusa pedido sem a chave ou vindo de outro site.
 2. A página (`grin/web/`) toca o vídeo, grava o microfone e manda o áudio em pedaços (`/audio`). Ela também
    manda a "trilha" (`track`): em que ponto do vídeo você estava a cada momento, mesmo pausando ou voltando.
 3. Em `/stop`, uma thread separada (`listen`) transcreve com o faster-whisper. `video_time` usa a trilha para

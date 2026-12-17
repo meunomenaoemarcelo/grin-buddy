@@ -13,6 +13,8 @@ class Actions:
     def attempt(self, action, *values):
         try:
             return action(*values)
+        except store.Busy:
+            self.say(t("busy"), 8)
         except (ValueError, OSError) as e:
             self.say(str(e), 8)
 
@@ -83,13 +85,13 @@ class Actions:
             path = str(Path(path))
             if not watch.local_folder(path):
                 return self.say(t("bad_folder"))
-            folders = store.config()["export_folders"]
-            store.configure(export_folders=folders + [path] * (path not in folders))
+            self.attempt(store.update_config, lambda c: dict(
+                export_folders=c["export_folders"] + [path] * (path not in c["export_folders"])))
             self.end_setup()
             self.say(t("folder_added", path))
 
     def end_setup(self):
-        store.configure(setup_done=True)
+        self.attempt(lambda: store.configure(setup_done=True))
         self.mode = None
         self.draw()
 
@@ -117,19 +119,27 @@ class Actions:
         self.draw()
 
     def toggle_focus(self):
-        on = not store.config()["focus"]
-        store.configure(focus=on)
-        self.say(t("focus_on" if on else "focus_off"), 3)
+        state = {}
+
+        def flip(c):
+            state["on"] = not c["focus"]
+            return dict(focus=state["on"])
+        self.attempt(store.update_config, flip)
+        if "on" in state:
+            self.say(t("focus_on" if state["on"] else "focus_off"), 3)
 
     def toggle_language(self):
-        store.configure(language="en" if i18n.language() == "pt" else "pt")
+        self.attempt(lambda: store.configure(language="en" if i18n.language() == "pt" else "pt"))
         self.draw()
 
     def submit(self):
         typed = self.value.get().strip()
         if self.mode == "eject":
             if typed:
-                self.attempt(cartridge.note, "stopped", typed)
+                try:
+                    cartridge.note("stopped", typed)
+                except (ValueError, OSError) as e:    # keep the cartridge in, so the note can be saved again
+                    return self.say(t("busy") if isinstance(e, store.Busy) else str(e), 8)
             self.value.set("")
             return self.eject()
         if not typed:

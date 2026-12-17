@@ -58,34 +58,59 @@ def write_text(path, text):
         Path(tmp).unlink(missing_ok=True)
 
 
+class Busy(OSError):
+    """Another GRIN process held the file for too long."""
+
+
+def _try_lock(fd):
+    """Ask the operating system for the lock. It is released by itself if the process dies."""
+    if sys.platform == "win32":
+        import msvcrt
+        os.lseek(fd, 0, os.SEEK_SET)
+        msvcrt.locking(fd, msvcrt.LK_NBLCK, 1)
+    else:
+        import fcntl
+        fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+
+
+def _unlock(fd):
+    if sys.platform == "win32":
+        import msvcrt
+        os.lseek(fd, 0, os.SEEK_SET)
+        msvcrt.locking(fd, msvcrt.LK_UNLCK, 1)
+    else:
+        import fcntl
+        fcntl.flock(fd, fcntl.LOCK_UN)
+
+
 @contextmanager
-def locked(path, wait=3.0, stale=15.0):
-    """Hold <path>.lock while reading and rewriting a file another process may change too.
+def locked(path, wait=3.0):
+    """Hold the lock of <path> while reading and rewriting a file another process may change too.
 
     Without it, two writers (the frog and an agent, say) can both read the old file and the last one wins.
-    A lock older than `stale` seconds is left over from a crash and is taken over.
+    The lock belongs to the operating system: if a process crashes, it is released. The <path>.lock file
+    itself stays on disk and is harmless. Not reentrant: do not call locked() again for the same path inside.
+    Raises Busy after `wait` seconds.
     """
     lock = Path(str(path) + ".lock")
     lock.parent.mkdir(parents=True, exist_ok=True)
-    end = time.monotonic() + wait
-    while True:
-        try:
-            os.close(os.open(lock, os.O_CREAT | os.O_EXCL | os.O_WRONLY))
-            break
-        except FileExistsError:
-            try:
-                if time.time() - lock.stat().st_mtime > stale:
-                    lock.unlink(missing_ok=True)
-                    continue
-            except OSError:
-                continue
-            if time.monotonic() > end:
-                raise OSError(f"{Path(path).name} is busy, try again") from None
-            time.sleep(0.02)
+    fd = os.open(lock, os.O_RDWR | os.O_CREAT)
     try:
-        yield
+        end = time.monotonic() + wait
+        while True:
+            try:
+                _try_lock(fd)
+                break
+            except OSError:
+                if time.monotonic() > end:
+                    raise Busy(Path(path).name) from None
+                time.sleep(0.02)
+        try:
+            yield
+        finally:
+            _unlock(fd)
     finally:
-        lock.unlink(missing_ok=True)
+        os.close(fd)
 
 
 def write(path, data):
@@ -105,6 +130,16 @@ def configure(**changes):
     unknown = changes.keys() - DEFAULTS.keys()
     if unknown:
         raise ValueError("Unknown setting: " + ", ".join(sorted(unknown)))
+    update_config(lambda current: changes)
+
+
+def update_config(change):
+    """change(current settings) returns the settings to save. Runs inside the lock, so nothing is lost."""
     path = home() / "config.json"
     with locked(path):
-        write(path, read(path) | changes)
+        saved = read(path)
+        changes = change({k: saved[k] if type(saved.get(k)) is type(v) else v for k, v in DEFAULTS.items()})
+        unknown = changes.keys() - DEFAULTS.keys()
+        if unknown:
+            raise ValueError("Unknown setting: " + ", ".join(sorted(unknown)))
+        write(path, saved | changes)
