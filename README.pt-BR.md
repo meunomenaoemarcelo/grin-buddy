@@ -31,6 +31,8 @@ grin
 
 O `[voice]` instala o reconhecimento de fala, [faster-whisper](https://github.com/SYSTRAN/faster-whisper). Tire se você só quer digitar as notas. O modelo de voz é baixado no primeiro uso e depois funciona sem internet.
 
+Se o terminal não achar o `grin`, use `python -m grin`.
+
 O [ffmpeg](https://ffmpeg.org/download.html) é opcional. Com ele, o GRIN sabe o FPS do vídeo e guarda uma imagem de cada nota.
 
 ## O que funciona hoje

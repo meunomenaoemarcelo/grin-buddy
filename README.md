@@ -31,6 +31,8 @@ grin
 
 `[voice]` installs the speech recognizer, [faster-whisper](https://github.com/SYSTRAN/faster-whisper). Leave it out if you only want to type notes. The speech model downloads the first time you use it, then works offline.
 
+If the terminal does not find `grin`, use `python -m grin`.
+
 [ffmpeg](https://ffmpeg.org/download.html) is optional. With it, GRIN knows the frame rate of your video and saves a still for each note.
 
 ## What works today
