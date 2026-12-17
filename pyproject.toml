@@ -29,7 +29,7 @@ grin = "grin.cli:main"
 grin-window = "grin.ui:main"
 
 [tool.setuptools]
-packages = ["grin"]
+packages = ["grin", "grin.adapters"]
 
 [tool.setuptools.package-data]
 grin = ["web/*", "resolve/*.lua"]

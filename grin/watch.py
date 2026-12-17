@@ -34,7 +34,9 @@ class Watcher:
 
     def folders(self, now):
         seen = set()
-        for base in store.config()["export_folders"]:
+        folders = store.config()["export_folders"]
+        conversions = {j["id"] for j in progress.items(now) if j["source"] == "handbrake"} if folders else set()
+        for base in folders:
             try:
                 entries = [e for e in os.scandir(base) if Path(e.name).suffix.lower() in VIDEO and e.is_file()]
             except OSError:
@@ -44,6 +46,9 @@ class Watcher:
                 try:
                     size = os.stat(e.path).st_size
                 except OSError:
+                    continue
+                if conversions and "handbrake-" + progress.output_key(e.path) in conversions:
+                    self.files[e.path] = [size, now, None]
                     continue
                 old = self.files.get(e.path)
                 if old is None:

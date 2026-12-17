@@ -62,6 +62,9 @@ class Reader:
 
 
 def run(command, name=None, id=None):
+    if Path(command[0]).stem.casefold() == "handbrakecli":
+        from grin.adapters.handbrake import convert
+        return convert(command, name, id)
     program = shutil.which(command[0])
     if not program:
         print(f"grin: command not found: {command[0]}", file=sys.stderr)

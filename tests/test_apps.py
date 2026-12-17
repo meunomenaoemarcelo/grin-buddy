@@ -22,7 +22,7 @@ class Detection(unittest.TestCase):
         names = ["Adobe Premiere Pro 2022", "Blender", "Blender 4.3", "Audacity 3.7.9",
                  "DaVinci Resolve Control Panels", "OBS Studio Plugin", "Ableton Live 12 Suite",
                  "Adobe Photoshop Lightroom Classic", "Adobe Photoshop Elements", "REAPER (x64)"]
-        with mock.patch.object(sys, "platform", "win32"), mock.patch.object(
+        with mock.patch.object(apps, "has_cli", return_value=False), mock.patch.object(sys, "platform", "win32"), mock.patch.object(
                 apps, "uninstall_names", return_value=names), mock.patch.object(
                 apps, "windows_files", return_value=["Blender", "HandBrake"]):
             self.assertEqual(apps.detect(), ["Ableton Live", "Adobe Lightroom", "Adobe Premiere Pro",

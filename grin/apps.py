@@ -76,10 +76,32 @@ def uninstall_names():
                 continue
 
 
-def windows_files():
-    from ctypes import windll
+def local_file(path):
+    if not path.is_absolute() or ".." in path.parts:
+        return False
+    if sys.platform == "win32":
+        from ctypes import windll
+        if len(path.drive) != 2 or windll.kernel32.GetDriveTypeW(path.anchor) != 3:
+            return False
+    try:
+        for part in (*reversed(path.parents), path):
+            info = part.lstat()
+            if stat.S_ISLNK(info.st_mode) or getattr(info, "st_file_attributes", 0) & stat.FILE_ATTRIBUTE_REPARSE_POINT:
+                return False
+        return stat.S_ISREG(info.st_mode) and os.access(path, os.X_OK)
+    except (ValueError, OSError):
+        return False
 
-    drive_fixed = 3
+
+def has_cli():
+    windows = sys.platform == "win32"
+    roots = [Path(p) for p in os.get_exec_path() if p]
+    if windows:
+        roots.append(Path(os.environ.get("ProgramFiles", "")) / "HandBrake")
+    return any(local_file(root / ("HandBrakeCLI.exe" if windows else "HandBrakeCLI")) for root in roots)
+
+
+def windows_files():
     for variable, targets in (
         ("ProgramFiles", {"HandBrake/HandBrake.exe": "HandBrake", "Shotcut/shotcut.exe": "Shotcut",
                           "obs-studio/bin/64bit/obs64.exe": "OBS Studio",
@@ -87,22 +109,9 @@ def windows_files():
         ("LOCALAPPDATA", {"CapCut/Apps/CapCut.exe": "CapCut"}),
     ):
         root = Path(os.environ.get(variable, ""))
-        if not root.is_absolute() or len(root.drive) != 2 or ".." in root.parts:
-            continue
-        if windll.kernel32.GetDriveTypeW(root.anchor) != drive_fixed:
-            continue
         for relative, app in targets.items():
-            try:
-                path = root / relative
-                # Avoid junctions and other reparse points, including redirected parents.
-                if any(p.lstat().st_file_attributes & stat.FILE_ATTRIBUTE_REPARSE_POINT
-                       for p in reversed(path.parents)):
-                    continue
-                info = path.lstat()
-                if stat.S_ISREG(info.st_mode) and not info.st_file_attributes & stat.FILE_ATTRIBUTE_REPARSE_POINT:
-                    yield app
-            except OSError:
-                continue
+            if local_file(root / relative):
+                yield app
 
 
 def entries(folder):
@@ -153,4 +162,6 @@ def detect():
         found = {app for root in roots for app in desktops(root / "applications")}
     else:
         return []
+    if has_cli():
+        found.add("HandBrakeCLI")
     return sorted(found - {None})

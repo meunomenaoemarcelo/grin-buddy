@@ -12,7 +12,8 @@ def parser():
     p.add_argument("--version", action="version", version=__version__)
     s = p.add_subparsers(dest="command", metavar="command")
     s.add_parser("open", help="open the frog (the default)")
-    s.add_parser("apps", help=i18n.t("apps_help"))
+    c = s.add_parser("apps", help=i18n.t("apps_help"))
+    c.add_argument("--blender", action="store_true", help=i18n.t("blender_path"))
     c = s.add_parser("run", help="run a command and show its progress: grin run -- ffmpeg -i in.mov out.mp4")
     c.add_argument("--name")
     c.add_argument("argv", nargs=argparse.REMAINDER)
@@ -76,6 +77,10 @@ def main(argv=None):
 def act(a):
     if a.command == "apps":
         from grin import apps, i18n
+        if a.blender:
+            from pathlib import Path
+            print(Path(__file__).with_name("blender_bridge.py"))
+            return
         print("\n".join(apps.detect()) or i18n.t("apps_empty"))
         return
     if a.command in (None, "open"):

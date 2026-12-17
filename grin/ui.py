@@ -9,13 +9,13 @@ import time
 import tkinter as tk
 from tkinter import filedialog, font
 
-from grin import asks, cartridge, frog, i18n, progress, resolve_setup, review, store, watch, windows
+from grin import adapters, apps, asks, cartridge, frog, i18n, progress, resolve_setup, review, store, watch, windows
 from grin.i18n import t
 
 BG, TEXT, SOFT, LINE, FIELD, ACTIVE, HOVER = "#0c1110", "#e6eee9", "#a9bbb2", "#364c43", "#17211e", "#1b3529", "#20362d"
 GREEN, AMBER, RED = "#79dfa4", "#ffcc78", "#ff9993"
 COLS, TABS, PAGE = 50, ("now", "project", "review"), 9
-COMMANDS = ("next", "decided", "stopped", "load", "eject", "review", "watch", "resolve", "focus", "language")
+COMMANDS = ("next", "decided", "stopped", "load", "eject", "review", "watch", "apps", "resolve", "focus", "language")
 LOW_DISK = 10
 
 
@@ -68,11 +68,17 @@ class Window:
     # ---- state
     def refresh(self):
         self.jobs, self.questions = progress.items(), asks.pending()
+        initial = not hasattr(self, "refreshed")
+        self.refreshed = True
         quiet = store.config()["focus"]
         for j in self.jobs:
             before = self.known.get(j["id"])
-            if self.live and before == "running" and j["state"] != "running" and not quiet:
-                windows.toast(t("toast_ok" if j["state"] == "ok" else "toast_error"), j["name"])
+            fast = not initial and before is None and j["source"] in ("blender", "handbrake")
+            if self.live and (before == "running" or fast) and j["state"] != "running" and not quiet:
+                title = "toast_ok" if j["state"] == "ok" else "toast_error"
+                if j["source"] == "blender" and j["state"] == "error":
+                    title = "cancelled"
+                windows.toast(t(title), j["name"])
             self.known[j["id"]] = j["state"]
         self.draw()
 
@@ -138,8 +144,12 @@ class Window:
                 if name.startswith(typed[1:].split(" ")[0]):
                     self.line("/" + name, GREEN, t("c_" + name), lambda n=name: self.command(n))
             return
+        if self.mode in ("apps", "select_apps"):
+            return self.app_rows()
         if self.mode == "setup":
             self.line(t("welcome"), GREEN, bold=True)
+            self.words(t("app_scope"))
+            self.buttons((t("lookup"), self.find_apps, GREEN), (t("manual_apps"), lambda: self.find_apps(True), TEXT))
             self.words(t("setup_1"), TEXT)
             self.words(t("setup_2"))
             return self.buttons((t("choose"), self.watch_folder, GREEN), (t("skip"), self.end_setup, SOFT))
@@ -157,16 +167,73 @@ class Window:
                            for i, o in enumerate(q["options"])))
         getattr(self, "tab_" + (self.tab or "rest"))()
 
+    def app_rows(self):
+        enabled = adapters.choices()
+        if self.mode == "apps":
+            for key in adapters.NAMES:
+                if key in enabled:
+                    self.line(t("app_" + key), GREEN, t("disable"), lambda k=key: self.disable_app(k))
+            self.words(t("app_scope"))
+            self.buttons((t("lookup"), self.find_apps, GREEN),
+                         (t("manual_apps"), lambda: self.find_apps(True), TEXT))
+        else:
+            if self.found:
+                self.words(t("found_apps", ", ".join(self.found)), GREEN)
+            if self.missing_cli:
+                self.words(t("no_cli"), AMBER)
+            if not self.offered and not self.missing_cli:
+                self.words(t("no_adapters"))
+            for key in self.offered:
+                if key in enabled:
+                    self.line(t("app_" + key), GREEN, t("disable"), lambda k=key: self.disable_app(k))
+                else:
+                    box = "[x] " if key in self.selected else "[ ] "
+                    self.line(box + t("app_" + key), TEXT, action=lambda k=key: self.toggle_app(k))
+            if "blender" in self.offered:
+                self.words(t("bridge"))
+            if self.selected:
+                self.buttons((t("enable_apps"), self.enable_apps, GREEN))
+        self.buttons((t("skip"), self.leave_apps, SOFT))
+
+    def find_apps(self, manual=False):
+        detected = [] if manual else apps.detect()
+        self.missing_cli = "HandBrake" in detected and "HandBrakeCLI" not in detected
+        self.offered = [k for k, name in adapters.NAMES.items() if manual or name in detected]
+        self.found = [adapters.NAMES[k] for k in self.offered] if not manual else []
+        self.selected = set()
+        self.mode = "select_apps"
+        self.draw()
+
+    def toggle_app(self, key):
+        self.selected.symmetric_difference_update({key})
+        self.draw()
+
+    def disable_app(self, key):
+        adapters.save(adapters.choices() - {key})
+        self.draw()
+
+    def enable_apps(self):
+        adapters.save(adapters.choices() | self.selected)
+        self.leave_apps()
+
+    def leave_apps(self):
+        self.mode = None if store.config()["setup_done"] else "setup"
+        self.draw()
+
     def job(self, j, action=None):
         color = {"running": GREEN, "ok": GREEN, "error": RED}[j["state"]]
         if j["stale"]:
             color, right = AMBER, t("stale", progress.duration(time.time() - j["updated"]))
         elif j["state"] == "running":
             right = f"{j['pct']:.0f}%" if j["pct"] is not None else t("since", progress.duration(time.time() - j["started"]))
+            if j["source"] == "handbrake" and j["step"]:
+                right = j["step"] + " " + right
             if j["eta"] and self.tab == "now":
                 right += "  " + t("left", progress.duration(j["eta"]))
         else:
             right = t("done" if j["state"] == "ok" else "failed")
+            if j["source"] == "blender" and j["state"] == "error":
+                right = t("cancelled")
         self.rows.append(("job", (j, color, right, action)))
 
     def tab_rest(self):
@@ -256,6 +323,8 @@ class Window:
     def escape(self):
         if self.value.get():
             self.value.set("")
+        elif self.mode in ("apps", "select_apps"):
+            return self.leave_apps()
         elif self.mode == "eject":
             self.mode = None
         elif self.mode != "setup":
@@ -340,6 +409,9 @@ class Window:
             self.choose_video()
         elif name == "watch":
             self.watch_folder()
+        elif name == "apps":
+            self.mode = "apps"
+            self.draw()
         elif name == "resolve":
             self.attempt(lambda: (resolve_setup.install(), self.say(t("resolve_ok"), 20)))
         elif name == "focus":

@@ -2,6 +2,7 @@
 
 Any script, render or AI agent can write these files. The frog only reads them.
 """
+import hashlib
 import math
 import os
 from pathlib import Path
@@ -13,6 +14,11 @@ from grin import store
 STATES = ("running", "ok", "error")
 STALE = 10 * 60       # no news for this long: "stopped reporting"
 KEEP = 30 * 60        # finished jobs stay on screen this long
+
+
+def output_key(path):
+    """Compare local outputs without publishing their paths."""
+    return hashlib.sha256(os.fsencode(os.path.normcase(os.path.abspath(path)))).hexdigest()[:24]
 
 
 def valid_id(value):
@@ -58,10 +64,17 @@ def items(now=None):
     """Valid jobs, the running ones first. Old finished jobs are left out, never deleted here."""
     now = now or time.time()
     found = []
+    enabled = None
     for path in store.folder("progress").glob("*.json"):
         d = store.read(path)
         if d.get("state") not in STATES or not _number(d.get("started")) or not _number(d.get("updated")):
             continue
+        if d["state"] == "running" and d.get("source") in ("handbrake", "blender"):
+            if enabled is None:
+                from grin import adapters
+                enabled = adapters.choices()
+            if d["source"] not in enabled:
+                continue
         age = now - d["updated"]
         if d["state"] != "running" and age > KEEP or age > 24 * 3600:
             continue
