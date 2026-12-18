@@ -1,0 +1,388 @@
+{
+  "tag": "v0.3.0.dev1",
+  "dur": 38,
+  "poster": 3.8,
+  "selo": "@badge",
+  "words": {
+    "badge": [
+      "DEVELOPMENT PREVIEW",
+      "PRÉVIA EM DESENVOLVIMENTO"
+    ],
+    "c0": [
+      "*One menu.*|Pick your next task.",
+      "*Um menu.*|Escolha o que fazer."
+    ],
+    "r00": [
+      "START VISION MODE",
+      "LIGAR MODO VISÃO"
+    ],
+    "r01": [
+      "Check a video before delivery",
+      "Conferir o vídeo antes de entregar"
+    ],
+    "r02": [
+      "Pick up where I left off",
+      "Continuar de onde parei"
+    ],
+    "r03": [
+      "Watch my exports",
+      "Acompanhar meus renders"
+    ],
+    "c1": [
+      "Talk through your cut.|Choose *Live* or *Later*.",
+      "Comente o corte.|Escolha *Live* ou *Depois*."
+    ],
+    "r10": [
+      "Voice notes",
+      "Notas de voz"
+    ],
+    "r11": [
+      "Live",
+      "Live"
+    ],
+    "r12": [
+      "After stopping",
+      "Depois"
+    ],
+    "r13": [
+      "Local transcription",
+      "Transcrição local"
+    ],
+    "r14": [
+      "No AI assistant required",
+      "Sem precisar de assistente de IA"
+    ],
+    "c2": [
+      "*Draw* on a frame.|Point out the detail.",
+      "*Desenhe* no quadro.|Mostre o detalhe."
+    ],
+    "r20": [
+      "Point   Region   Pen",
+      "Ponto   Região   Caneta"
+    ],
+    "r21": [
+      "00:12.4   Aurora.mp4",
+      "00:12.4   Aurora.mp4"
+    ],
+    "r22": [
+      "+-------------------+",
+      "+-------------------+"
+    ],
+    "r23": [
+      "|     ( x )         |",
+      "|     ( x )         |"
+    ],
+    "r24": [
+      "+-------------------+",
+      "+-------------------+"
+    ],
+    "c3": [
+      "Your *pending notes*|follow the project.",
+      "Suas *notas pendentes*|acompanham o projeto."
+    ],
+    "r30": [
+      "Aurora  /  02",
+      "Aurora  /  02"
+    ],
+    "r31": [
+      "Lower the music",
+      "Baixar a música"
+    ],
+    "r32": [
+      "Trim this pause",
+      "Cortar esta pausa"
+    ],
+    "r33": [
+      "Check the subtitles",
+      "Conferir as legendas"
+    ],
+    "c4": [
+      "Before delivery,|*check your export.*",
+      "Antes da entrega,|*confira o vídeo.*"
+    ],
+    "r40": [
+      "Preflight   /   FFmpeg",
+      "Checar entrega   /   FFmpeg"
+    ],
+    "r41": [
+      "00:03     Black frames",
+      "00:03     Quadros pretos"
+    ],
+    "r42": [
+      "00:08     Frozen image",
+      "00:08     Imagem congelada"
+    ],
+    "r43": [
+      "00:14     Silence",
+      "00:14     Silêncio"
+    ],
+    "c5": [
+      "*Experimental markers*|for Premiere and Resolve.",
+      "*Marcadores experimentais*|no Premiere e no Resolve."
+    ],
+    "r50": [
+      "Preview before adding",
+      "Confira antes de adicionar"
+    ],
+    "r51": [
+      "00:08     Trim this pause",
+      "00:08     Cortar esta pausa"
+    ],
+    "r52": [
+      "00:14     Check the subtitles",
+      "00:14     Conferir as legendas"
+    ],
+    "r53": [
+      "GRIN   /   0.3.0.dev1",
+      "GRIN   /   0.3.0.dev1"
+    ]
+  },
+  "scenes": [
+    {
+      "at": 0,
+      "face": "calmo",
+      "aba": 0,
+      "cap": "@c0",
+      "rows": [
+        {
+          "t": "@r00",
+          "c": "v",
+          "at": 0.3
+        },
+        {
+          "t": "@r01",
+          "c": "t",
+          "at": 1.02
+        },
+        {
+          "t": "@r02",
+          "c": "t",
+          "at": 1.74
+        },
+        {
+          "t": "@r03",
+          "c": "t",
+          "at": 2.46
+        }
+      ]
+    },
+    {
+      "at": 6,
+      "face": "roda",
+      "aba": 2,
+      "cap": "@c1",
+      "rows": [
+        {
+          "t": "@r10",
+          "c": "v",
+          "at": 0.3
+        },
+        {
+          "t": "@r11",
+          "c": "t",
+          "at": 1.02
+        },
+        {
+          "t": "@r12",
+          "c": "t",
+          "at": 1.74
+        },
+        {
+          "t": "@r13",
+          "c": "t",
+          "at": 2.46
+        },
+        {
+          "t": "@r14",
+          "c": "t",
+          "at": 3.1799999999999997
+        }
+      ]
+    },
+    {
+      "at": 12,
+      "face": "perg",
+      "aba": 2,
+      "cap": "@c2",
+      "rows": [
+        {
+          "t": "@r20",
+          "c": "v",
+          "at": 0.3
+        },
+        {
+          "t": "@r21",
+          "c": "t",
+          "at": 1.02
+        },
+        {
+          "t": "@r22",
+          "c": "t",
+          "at": 1.74
+        },
+        {
+          "t": "@r23",
+          "c": "t",
+          "at": 2.46
+        },
+        {
+          "t": "@r24",
+          "c": "t",
+          "at": 3.1799999999999997
+        }
+      ]
+    },
+    {
+      "at": 18,
+      "face": "calmo",
+      "aba": 1,
+      "cap": "@c3",
+      "rows": [
+        {
+          "t": "@r30",
+          "c": "v",
+          "at": 0.3
+        },
+        {
+          "chk": "@r31",
+          "at": 0.8999999999999999,
+          "done": 3.4
+        },
+        {
+          "chk": "@r32",
+          "at": 1.5
+        },
+        {
+          "chk": "@r33",
+          "at": 2.0999999999999996
+        }
+      ]
+    },
+    {
+      "at": 24,
+      "face": "roda",
+      "aba": 2,
+      "cap": "@c4",
+      "rows": [
+        {
+          "t": "@r40",
+          "c": "v",
+          "at": 0.3
+        },
+        {
+          "t": "@r41",
+          "c": "t",
+          "at": 1.02
+        },
+        {
+          "t": "@r42",
+          "c": "t",
+          "at": 1.74
+        },
+        {
+          "t": "@r43",
+          "c": "t",
+          "at": 2.46
+        },
+        {
+          "tl": {
+            "dur": 18,
+            "play": [
+              0.5,
+              5.6
+            ],
+            "marks": [
+              {
+                "t": 8,
+                "at": 2.3
+              },
+              {
+                "t": 14,
+                "at": 3.1
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "at": 31,
+      "face": "ok",
+      "aba": 2,
+      "cap": "@c5",
+      "rows": [
+        {
+          "t": "@r50",
+          "c": "v",
+          "at": 0.3
+        },
+        {
+          "t": "@r51",
+          "c": "t",
+          "at": 1.02
+        },
+        {
+          "t": "@r52",
+          "c": "t",
+          "at": 1.74
+        },
+        {
+          "t": "@r53",
+          "c": "t",
+          "at": 2.46
+        },
+        {
+          "tl": {
+            "dur": 18,
+            "play": [
+              0.5,
+              5.6
+            ],
+            "marks": [
+              {
+                "t": 8,
+                "at": 2.3
+              },
+              {
+                "t": 14,
+                "at": 3.1
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "ev": [
+    [
+      0.3,
+      "ribbit",
+      0
+    ],
+    [
+      7.4,
+      "clique",
+      0
+    ],
+    [
+      14.4,
+      "acorda",
+      0
+    ],
+    [
+      21.5,
+      "clique",
+      0
+    ],
+    [
+      27.8,
+      "sino",
+      0
+    ],
+    [
+      34.5,
+      "sino2",
+      0
+    ]
+  ]
+}

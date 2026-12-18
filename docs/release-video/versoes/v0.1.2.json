@@ -1,0 +1,54 @@
+{
+  "tag": "v0.1.2", "dur": 39, "poster": 3.5,
+  "scenes": [
+    {"at": 0, "face": "calmo", "cap": "@c1", "rows": [
+      {"t": "GRIN 0.1.2", "c": "v", "b": 1, "at": 0.6},
+      {"t": "Premiere Pro 2022", "c": "t", "at": 1.4},
+      {"t": "DaVinci Resolve Free 21.1.1", "c": "t", "at": 2.0}]},
+    {"at": 6.5, "face": "perg", "cap": "@c2", "aba": 2, "rows": [
+      {"t": "markers-premiere.xml", "c": "a", "b": 1, "at": 0.3},
+      {"t": "<samplecharacteristics>", "c": "s", "sz": 26, "at": 0.8},
+      {"t": "  <width>1920</width>", "c": "s", "sz": 26, "at": 1.1},
+      {"t": "  <height>1080</height>", "c": "s", "sz": 26, "at": 1.4},
+      {"t": "  <pixelaspectratio>*square*</pixelaspectratio>", "c": "t", "sz": 26, "at": 2.4},
+      {"t": "</samplecharacteristics>", "c": "s", "sz": 26, "at": 1.7}]},
+    {"at": 13, "face": "calmo", "cap": "@c3", "aba": 2, "rows": [
+      {"t": "Aurora_corte04.mp4 · 24 fps", "c": "s", "at": 0.3},
+      {"tl": {"dur": 24, "tick": 1, "big": 4,
+              "marks": [{"t": 4, "at": 1.2}, {"t": 11, "at": 2.4}, {"t": 19, "at": 3.6}]}, "at": 0.3},
+      {"t": "@f1", "c": "a", "at": 1.2},
+      {"t": "@f2", "c": "a", "at": 2.4},
+      {"t": "@f3", "c": "a", "at": 3.6}]},
+    {"at": 19.5, "face": "roda", "cap": "@c4", "rows": [
+      {"t": "Premiere Pro 2022", "c": "s", "at": 0.3},
+      {"job": "Aurora_v3.mp4", "p": [0.6, 3.6], "f": "gb", "max": 1.2, "at": 0.4},
+      {"t": "DaVinci Resolve Free 21.1.1", "c": "s", "at": 1.2},
+      {"job": "Aurora_v3.mov", "p": [1.6, 4.8], "f": "gb", "max": 2.4, "at": 1.3},
+      {"t": "@stable2", "c": "v", "b": 1, "at": 5.0}]},
+    {"at": 26, "face": "ok", "cap": "@c5", "rows": [
+      {"chk": "@k1", "m": " ", "done": 1.0, "at": 0.4},
+      {"chk": "@k2", "m": " ", "done": 1.9, "at": 0.4},
+      {"chk": "@k3", "m": " ", "done": 2.8, "at": 0.4},
+      {"chk": "@k4", "m": " ", "done": 3.7, "at": 0.4}]},
+    {"at": 32.5, "face": "ok", "cap": "@c6", "rows": [
+      {"t": "GRIN 0.1.2", "c": "v", "b": 1, "at": 0.4},
+      {"t": "@local", "c": "s", "at": 1.2}]}
+  ],
+  "ev": [[0.3, "ribbit", 0], [8.9, "pop", 0], [14.2, "pop", 0], [15.4, "pop", 0], [16.6, "pop", 0], [24.5, "sino2", 0], [27.0, "clique", 0], [27.9, "clique", 0], [28.8, "clique", 0], [29.7, "sino", 0], [33.1, "ribbit", 0]],
+  "words": {
+    "c1": ["*GRIN 0.1.2*|Tested in *Premiere*|and *Resolve*.", "*GRIN 0.1.2*|Testado no *Premiere*|e no *Resolve*."],
+    "c2": ["Premiere XML now says|*square pixels*.", "O XML do Premiere agora|indica *pixels quadrados*."],
+    "c3": ["Markers checked|at *24 fps*.", "Marcadores conferidos|a *24 fps*."],
+    "f1": ["0:04  =  frame 96", "0:04  =  quadro 96"],
+    "f2": ["0:11  =  frame 264", "0:11  =  quadro 264"],
+    "f3": ["0:19  =  frame 456", "0:19  =  quadro 456"],
+    "c4": ["Exports tracked in|*Premiere* and *Resolve*.", "Exports acompanhados no|*Premiere* e no *Resolve*."],
+    "stable2": ["2 files stable", "2 arquivos estáveis"],
+    "c5": ["What we *checked*", "O que *conferimos*"],
+    "k1": ["XML with square pixels", "XML com pixels quadrados"],
+    "k2": ["Markers at 24 fps", "Marcadores a 24 fps"],
+    "k3": ["Export in Premiere Pro 2022", "Export no Premiere Pro 2022"],
+    "k4": ["Export in Resolve Free 21.1.1", "Export no Resolve Free 21.1.1"],
+    "c6": ["*GRIN 0.1.2*|Tested in real apps.", "*GRIN 0.1.2*|Testado em apps reais."]
+  }
+}

@@ -45,7 +45,7 @@ footer{border-top:1px solid var(--line);padding-top:24px;color:var(--soft);font-
 <body>
 <a class="skip" href="#main">Skip to content</a>
 <div class="page">
-<nav><a href="#releases">Releases</a><a href="pt.html" lang="pt-BR" hreflang="pt-BR">Português</a><a href="https://github.com/meunomenaoemarcelo/grin-buddy">GitHub</a></nav>
+<nav><a href="#releases">Releases</a><a href="#preview">Preview</a><a href="pt.html" lang="pt-BR" hreflang="pt-BR">Português</a><a href="https://github.com/meunomenaoemarcelo/grin-buddy">GitHub</a></nav>
 <main id="main">
 <div class="hero">
 <div>
@@ -84,17 +84,26 @@ codex mcp add grin -- grin mcp</pre>
 <tr><td>Premiere</td><td class="soft">Tested XML markers in a new sequence and folder monitoring in Premiere Pro 2022.</td></tr>
 </table><p style="margin-top:20px">Tried it? <a href="https://github.com/meunomenaoemarcelo/grin-buddy/issues">Tell me what broke</a>.</p></section>
 <section><h2>What it will not do</h2><p>GRIN does not delete, move or change your files, and it sends nothing anywhere. The speech model is downloaded once. An AI agent you connect can read your notes and may send them to its own company. And nothing blinks.</p></section>
+<section id="preview" aria-labelledby="preview-h"><h2 id="preview-h">In development: 0.3.0.dev1</h2>
+<article class="release"><div>
+<p class="badge">Not released</p>
+<p>These features are not in any release yet. The downloads on this page do not include them, and this preview has no download.</p>
+<ul class="soft"><li>Review history: /history resolves or reopens notes across cuts of the same project.</li><li>Preflight: grin preflight uses your local FFmpeg to flag possible black frames, silence and frozen picture. Check each passage by eye and ear.</li><li>A short /tour for people who open GRIN for the first time.</li><li>Premiere and Resolve scripts that add markers only after you confirm. They still need testing in the editors.</li></ul></div><video controls playsinline preload="none" poster="media/grin-v0.3.0.dev1-en.jpg"
+ aria-label="Preview of GRIN 0.3.0.dev1, not released" width="720" height="1280" src="media/grin-v0.3.0.dev1-en.mp4"></video></article>
+</section>
 <section id="releases" aria-labelledby="releases-h"><h2 id="releases-h">Releases</h2>
 <article class="release" id="v0.2.2"><div>
 <time datetime="2026-12-17">2026-12-17</time><h3>GRIN v0.2.2</h3>
 <ul class="soft"><li>Security fixes from a full audit (35 issues): crafted .grin cartridges can no longer reach network shares, and GRIN never runs a program planted in the current folder.</li><li>Safer AI agents: agent text is cleaned before other agents read it, forged answers are rejected and bad MCP input no longer crashes the server.</li><li>Review fixes: markers no longer drift at unusual frame rates, a failed save cannot freeze a review, and Premiere XML and Resolve EDL files stay valid.</li><li>Verified downloads: each Windows release now has SHA256SUMS and a GitHub build attestation.</li></ul>
 <div class="links"><a href="https://github.com/meunomenaoemarcelo/grin-buddy/releases/tag/v0.2.2">Release notes</a>
-<a href="https://github.com/meunomenaoemarcelo/grin-buddy/releases/download/v0.2.2/GRIN-windows.zip">Windows ZIP ↓</a></div></div></article>
+<a href="https://github.com/meunomenaoemarcelo/grin-buddy/releases/download/v0.2.2/GRIN-windows.zip">Windows ZIP ↓</a></div></div><video controls playsinline preload="none" poster="media/grin-v0.2.2-en.jpg"
+ aria-label="What’s new in GRIN v0.2.2" width="720" height="1280" src="media/grin-v0.2.2-en.mp4"></video></article>
 <article class="release" id="v0.2.1"><div>
 <time datetime="2026-12-17">2026-12-17</time><h3>GRIN v0.2.1</h3>
 <ul class="soft"><li>Safer when the frog and your AI agents write at the same time: shared files are locked, so no setting, answer or decision is lost.</li><li>The Blender and OBS bridges now work from the Windows download, without Python.</li><li>Cleaner code: the window is split into parts, long functions were simplified and a code check runs on every change.</li><li>New guide in Portuguese on how GRIN works inside (docs/POR-DENTRO.md).</li></ul>
 <div class="links"><a href="https://github.com/meunomenaoemarcelo/grin-buddy/releases/tag/v0.2.1">Release notes</a>
-<a href="https://github.com/meunomenaoemarcelo/grin-buddy/releases/download/v0.2.1/GRIN-windows.zip">Windows ZIP ↓</a></div></div></article>
+<a href="https://github.com/meunomenaoemarcelo/grin-buddy/releases/download/v0.2.1/GRIN-windows.zip">Windows ZIP ↓</a></div></div><video controls playsinline preload="none" poster="media/grin-v0.2.1-en.jpg"
+ aria-label="What’s new in GRIN v0.2.1" width="720" height="1280" src="media/grin-v0.2.1-en.mp4"></video></article>
 <article class="release" id="v0.2.0"><div>
 <time datetime="2026-12-17">2026-12-17</time><h3>GRIN v0.2.0</h3>
 <ul class="soft"><li>GRIN can find 20 media apps locally. You choose which features to enable.</li><li>Turn review notes into Audacity labels and track HandBrakeCLI conversions by percentage.</li><li>An optional Blender script tells you when a render finishes or gets canceled.</li></ul>
@@ -105,7 +114,8 @@ codex mcp add grin -- grin mcp</pre>
 <time datetime="2026-12-17">2026-12-17</time><h3>GRIN v0.1.2</h3>
 <ul class="soft"><li>Premiere XML now specifies square pixels.</li><li>We verified markers at 24 fps and watched exports in Premiere Pro 2022 and Resolve Free 21.1.1.</li></ul>
 <div class="links"><a href="https://github.com/meunomenaoemarcelo/grin-buddy/releases/tag/v0.1.2">Release notes</a>
-<a href="https://github.com/meunomenaoemarcelo/grin-buddy/releases/download/v0.1.2/GRIN-windows.zip">Windows ZIP ↓</a></div></div></article>
+<a href="https://github.com/meunomenaoemarcelo/grin-buddy/releases/download/v0.1.2/GRIN-windows.zip">Windows ZIP ↓</a></div></div><video controls playsinline preload="none" poster="media/grin-v0.1.2-en.jpg"
+ aria-label="What’s new in GRIN v0.1.2" width="720" height="1280" src="media/grin-v0.1.2-en.mp4"></video></article>
 <article class="release" id="v0.1.1"><div>
 <time datetime="2026-12-17">2026-12-17</time><h3>GRIN v0.1.1</h3>
 <ul class="soft"><li>On Windows, unzip GRIN and run it without installing Python.</li><li>GRIN warns you if the keyboard shortcut is unavailable.</li></ul>

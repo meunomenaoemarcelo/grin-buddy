@@ -1,0 +1,62 @@
+{
+  "tag": "v0.2.2", "dur": 41, "poster": 3.5,
+  "scenes": [
+    {"at": 0, "face": "calmo", "cap": "@c1", "rows": [
+      {"t": "GRIN 0.2.2", "c": "v", "b": 1, "at": 0.6},
+      {"chk": "@s1", "m": "x", "at": 1.4},
+      {"chk": "@s2", "m": "x", "at": 1.9},
+      {"chk": "@s3", "m": "x", "at": 2.4},
+      {"chk": "@s4", "m": "x", "at": 2.9}]},
+    {"at": 6.5, "face": "perg", "cap": "@c2", "aba": 1, "cart": "@aurora", "rows": [
+      {"t": "Aurora.grin", "c": "a", "b": 1, "at": 0.3},
+      {"t": "@share", "c": "s", "at": 0.9},
+      {"t": "@share_no", "c": "a", "b": 1, "at": 2.0},
+      {"t": "@cwd", "c": "s", "at": 3.3},
+      {"t": "@cwd_no", "c": "v", "b": 1, "at": 4.4}]},
+    {"at": 13.5, "face": "calmo", "cap": "@c3", "rows": [
+      {"chk": "@a1", "m": " ", "done": 1.4, "at": 0.4},
+      {"chk": "@a2", "m": " ", "done": 2.4, "at": 0.4},
+      {"chk": "@a3", "m": " ", "done": 3.4, "at": 0.4},
+      {"t": "@a4", "c": "v", "b": 1, "at": 4.4}]},
+    {"at": 20.5, "face": "roda", "cap": "@c4", "aba": 2, "rows": [
+      {"t": "Aurora_corte04.mp4 · 23.976 fps", "c": "s", "at": 0.3},
+      {"chk": "@r1", "m": " ", "done": 1.4, "at": 0.6},
+      {"chk": "@r2", "m": " ", "done": 2.4, "at": 0.6},
+      {"chk": "markers-premiere.xml", "m": " ", "done": 3.4, "at": 0.6},
+      {"chk": "markers-resolve.edl", "m": " ", "done": 4.4, "at": 0.6}]},
+    {"at": 27.5, "face": "ok", "cap": "@c5", "rows": [
+      {"t": "GRIN-windows.zip", "c": "t", "at": 0.3},
+      {"t": "SHA256SUMS", "c": "t", "at": 0.8},
+      {"typ": "$ gh attestation verify GRIN-windows.zip", "c": "s", "sz": 26, "at2": [1.4, 22], "at": 1.4},
+      {"chk": "@hash", "m": "x", "at": 3.8},
+      {"chk": "@prov", "m": "x", "at": 4.5}]},
+    {"at": 34.5, "face": "ok", "cap": "@c6", "rows": [
+      {"t": "GRIN 0.2.2", "c": "v", "b": 1, "at": 0.4},
+      {"t": "@local", "c": "s", "at": 1.2}]}
+  ],
+  "ev": [[0.3, "ribbit", 0], [8.6, "acorda", 0], [11.0, "sino2", 0], [14.9, "clique", 0], [15.9, "clique", 0], [16.9, "clique", 0], [21.9, "clique", 0], [22.9, "clique", 0], [23.9, "clique", 0], [24.9, "clique", 0], [32.1, "sino", 0], [35.1, "ribbit", 0]],
+  "words": {
+    "c1": ["*GRIN 0.2.2*|A full audit:|*35 issues* fixed.", "*GRIN 0.2.2*|Auditoria completa:|*35 problemas* corrigidos."],
+    "s1": ["Cartridges and folders", "Cartuchos e pastas"],
+    "s2": ["AI agents", "IAs"],
+    "s3": ["Reviews and markers", "Revisão e marcadores"],
+    "s4": ["Verifiable downloads", "Downloads verificáveis"],
+    "c2": ["Crafted cartridges *can't*|reach network shares.", "Cartucho forjado *não*|chega a pastas de rede."],
+    "share": ["folder: \\\\server\\aurora", "pasta: \\\\servidor\\aurora"],
+    "share_no": ["Refused: network share", "Recusada: pasta de rede"],
+    "cwd": ["ffmpeg.exe in the current folder", "ffmpeg.exe na pasta atual"],
+    "cwd_no": ["GRIN never runs it", "O GRIN nunca roda"],
+    "c3": ["Safer *AI agents*:|forged answers are|*rejected*.", "IAs mais *seguras*:|resposta forjada é|*recusada*."],
+    "a1": ["Agent text cleaned first", "Texto da IA limpo antes"],
+    "a2": ["Forged answer rejected", "Resposta forjada recusada"],
+    "a3": ["Bad MCP input: clear error", "Entrada ruim no MCP: erro"],
+    "a4": ["The MCP server stays up.", "O servidor MCP segue no ar."],
+    "c4": ["Markers stay *on frame*|at unusual frame rates.", "Marcadores *no quadro certo*|com FPS incomum."],
+    "r1": ["0:47 = frame 1127", "0:47 = quadro 1127"],
+    "r2": ["Save failed: review goes on", "Falha ao salvar: revisão segue"],
+    "c5": ["*Verifiable* downloads:|SHA256SUMS + attestation.", "Downloads *verificáveis*:|SHA256SUMS e atestado."],
+    "hash": ["Hash matches SHA256SUMS", "Hash igual ao SHA256SUMS"],
+    "prov": ["Build provenance verified", "Origem do build conferida"],
+    "c6": ["*GRIN 0.2.2*|Safer, and you can|*check it* yourself.", "*GRIN 0.2.2*|Mais seguro, e você|pode *conferir*."]
+  }
+}

@@ -1,0 +1,52 @@
+{
+  "tag": "v0.1.1", "dur": 38, "poster": 3.5,
+  "scenes": [
+    {"at": 0, "face": "calmo", "cap": "@c1", "rows": [
+      {"t": "GRIN 0.1.1", "c": "v", "b": 1, "at": 0.6},
+      {"t": "GRIN-windows.zip", "c": "t", "at": 1.4},
+      {"t": "@local", "c": "s", "at": 2.4}]},
+    {"at": 6.5, "face": "roda", "cap": "@c2", "rows": [
+      {"t": "GRIN-windows.zip", "c": "s", "at": 0.3},
+      {"job": "@extract", "p": [0.8, 4.4], "f": "pct", "at": 0.6},
+      {"t": "GRIN\\grin.exe", "c": "v", "b": 1, "at": 4.8}]},
+    {"at": 13, "face": "ok", "cap": "@c3", "rows": [
+      {"typ": "> grin.exe", "c": "s", "at": 0.4},
+      {"chk": "@no_python", "m": " ", "done": 2.0, "at": 1.2},
+      {"chk": "@no_install", "m": " ", "done": 3.0, "at": 1.2},
+      {"t": "@voice", "c": "v", "b": 1, "at": 4.2}]},
+    {"at": 19.5, "face": "perg", "cap": "@c4", "rows": [
+      {"t": "win+shift+g", "c": "a", "b": 1, "at": 0.4},
+      {"t": "@hk1", "c": "a", "at": 1.4},
+      {"t": "@hk2", "c": "t", "at": 2.2},
+      {"t": "ctrl+alt+shift+g", "c": "v", "at": 2.2},
+      {"t": "@hk3", "c": "t", "at": 2.2}]},
+    {"at": 26, "face": "calmo", "cap": "@c5", "rows": [
+      {"typ": "$ grin set hotkey ctrl+alt+shift+g", "c": "s", "sz": 28, "at2": [0.4, 18], "at": 0.4},
+      {"t": "@restart", "c": "t", "at": 3.0},
+      {"t": "ctrl+alt+shift+g", "c": "v", "b": 1, "at": 4.0}]},
+    {"at": 32, "face": "ok", "cap": "@c6", "rows": [
+      {"chk": "@win_row", "m": "x", "at": 0.4},
+      {"chk": "@no_python", "m": "x", "at": 1.0},
+      {"chk": "@hk_row", "m": "x", "at": 1.6},
+      {"t": "@local", "c": "s", "at": 2.4}]}
+  ],
+  "ev": [[0.3, "ribbit", 0], [11.3, "sino2", 0], [15.0, "pop", 0], [16.0, "pop", 0], [20.9, "acorda", 0], [30.0, "sino", 0], [32.6, "ribbit", 0]],
+  "words": {
+    "c1": ["*GRIN 0.1.1*|now on *Windows*.", "*GRIN 0.1.1*|chegou ao *Windows*."],
+    "c2": ["Unzip|*GRIN-windows.zip*.", "Descompacte o|*GRIN-windows.zip*."],
+    "extract": ["Extracting", "Extraindo"],
+    "c3": ["Open it right away.|*No Python install*.", "Abra direto.|*Sem instalar Python*."],
+    "no_python": ["Python: not needed", "Python: não precisa"],
+    "no_install": ["Installer: not needed", "Instalador: não precisa"],
+    "voice": ["Voice notes included.", "Notas de voz incluídas."],
+    "c4": ["Shortcut taken?|I *let you know*.", "Atalho ocupado?|Eu *aviso*."],
+    "hk1": ["win+shift+g is unavailable.", "win+shift+g indisponível."],
+    "hk2": ["Try grin set hotkey", "Tente grin set hotkey"],
+    "hk3": ["and restart GRIN.", "e reinicie o GRIN."],
+    "c5": ["Pick another shortcut|and *restart* GRIN.", "Troque o atalho|e *reinicie* o GRIN."],
+    "restart": ["Restart GRIN.", "Reinicie o GRIN."],
+    "c6": ["*GRIN 0.1.1*|Windows, no Python needed.", "*GRIN 0.1.1*|Windows, sem Python."],
+    "win_row": ["Windows zip", "Zip para Windows"],
+    "hk_row": ["Shortcut warning", "Aviso de atalho"]
+  }
+}

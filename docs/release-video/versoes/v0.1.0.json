@@ -1,0 +1,57 @@
+{
+  "tag": "v0.1.0", "dur": 39, "poster": 3.5,
+  "scenes": [
+    {"at": 0, "face": "calmo", "cap": "@c1", "rows": [
+      {"t": "GRIN 0.1.0", "c": "v", "b": 1, "at": 0.6},
+      {"t": "@first", "c": "t", "at": 1.4},
+      {"t": "@local", "c": "s", "at": 2.4}]},
+    {"at": 6.5, "face": "roda", "cap": "@c2", "rows": [
+      {"t": "@watching", "c": "s", "at": 0.3},
+      {"job": "Aurora_corte04.mp4", "p": [0.8, 4.6], "f": "gb", "max": 1.8, "at": 0.6},
+      {"t": "@stable", "c": "v", "b": 1, "at": 5.0}]},
+    {"at": 13, "face": "calmo", "cap": "@c3", "aba": 1, "cart": "@aurora", "rows": [
+      {"typ": "/stopped", "c": "a", "at": 0.5},
+      {"t": "@stopped_row", "at": 1.5},
+      {"t": "@next_row", "at": 2.7},
+      {"t": "@decided_row", "at": 3.9}]},
+    {"at": 19.5, "face": "perg", "cap": "@c4", "aba": 2, "rows": [
+      {"t": "@rec", "c": "a", "b": 1, "at": 0.3},
+      {"tl": {"dur": 24, "tick": 1, "big": 5, "play": [0.4, 5.9],
+              "marks": [{"t": 4, "at": 1.3}, {"t": 11, "at": 3.0}, {"t": 19, "at": 5.0}]}, "at": 0.3},
+      {"t": "@n1", "c": "a", "at": 1.3},
+      {"t": "@n2", "c": "a", "at": 3.0},
+      {"t": "@n3", "c": "a", "at": 5.0}]},
+    {"at": 26, "face": "ok", "cap": "@c5", "aba": 2, "rows": [
+      {"typ": "$ grin notes --json", "c": "s", "at": 0.4},
+      {"t": "@j1", "c": "t", "sz": 26, "at": 1.8},
+      {"t": "@j2", "c": "t", "sz": 26, "at": 2.4},
+      {"t": "@j3", "c": "t", "sz": 26, "at": 3.0},
+      {"t": "@agent", "c": "v", "b": 1, "at": 4.2}]},
+    {"at": 32.5, "face": "ok", "cap": "@c6", "rows": [
+      {"op": [["/load", "v"], ["/stopped", "v"], ["/next", "v"]], "at": 0.4},
+      {"t": "@slash", "c": "t", "at": 1.2},
+      {"t": "@local", "c": "s", "at": 2.0}]}
+  ],
+  "ev": [[0.3, "ribbit", 0], [11.5, "sino2", 0], [20.8, "rec", 0], [22.5, "pop", 0], [24.5, "pop", 0], [30.2, "sino", 0], [33.2, "ribbit", 0]],
+  "words": {
+    "c1": ["Meet *GRIN*, a frog|in the corner of your screen.", "Conheça o *GRIN*:|um sapo no canto da tela."],
+    "first": ["The first public release", "A primeira versão pública"],
+    "c2": ["I track your *exports*.", "Eu acompanho seus *exports*."],
+    "watching": ["Watching the export folder", "Vigiando a pasta de exports"],
+    "c3": ["And I remember|*where you stopped*.", "E lembro *onde você parou*."],
+    "stopped_row": ["Stopped at: color, scene 12", "Parou em: cor da cena 12"],
+    "next_row": ["Next: captions, part 3", "Próximo: legendas do bloco 3"],
+    "decided_row": ["Decided: music only at the end", "Decidido: trilha só no final"],
+    "c4": ["Talk while you watch.|Notes become *markers*.", "Fale enquanto assiste.|A nota vira *marcador*."],
+    "rec": ["REC  Aurora_corte04.mp4", "REC  Aurora_corte04.mp4"],
+    "n1": ["0:04  Lower the music", "0:04  Baixar a música"],
+    "n2": ["0:11  Trim this pause", "0:11  Cortar esta pausa"],
+    "n3": ["0:19  Color too warm here", "0:19  Cor quente demais aqui"],
+    "c5": ["Your *AI agent* reads|the same notes.", "Sua *IA* lê as mesmas notas."],
+    "j2": ["{\"t\": 11.0, \"text\": \"Trim this pause\"}", "{\"t\": 11.0, \"text\": \"Cortar esta pausa\"}"],
+    "j3": ["{\"t\": 19.0, \"text\": \"Color too warm here\"}", "{\"t\": 19.0, \"text\": \"Cor quente demais aqui\"}"],
+    "j1": ["{\"t\": 4.0, \"text\": \"Lower the music\"}", "{\"t\": 4.0, \"text\": \"Baixar a música\"}"],
+    "agent": ["Shared with your AI agent", "Compartilhado com sua IA"],
+    "c6": ["*GRIN 0.1.0*|Nothing leaves your computer.", "*GRIN 0.1.0*|Nada sai do seu computador."]
+  }
+}

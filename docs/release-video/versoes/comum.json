@@ -1,0 +1,15 @@
+{
+  "_": "Palavras comuns às versões, [inglês, português]. Copiadas de grin/i18n.py para não depender do arquivo que outros agentes editam.",
+  "now": ["Now", "Agora"],
+  "project": ["Project", "Projeto"],
+  "review": ["Review", "Modo Visão"],
+  "local": ["Nothing leaves this computer.", "Nada sai deste computador."],
+  "stable": ["File stable", "Arquivo estável"],
+  "done": ["done", "pronto"],
+  "dec": [".", ","],
+  "note_music": ["Lower the music", "Baixar a música"],
+  "note_pause": ["Trim this pause", "Cortar esta pausa"],
+  "note_warm": ["Color too warm here", "Cor quente demais aqui"],
+  "slash": ["Type / to see every command.", "Digite / para ver os comandos."],
+  "aurora": ["Aurora", "Aurora"]
+}

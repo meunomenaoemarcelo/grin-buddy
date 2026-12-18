@@ -1,0 +1,62 @@
+{
+  "tag": "v0.2.1", "dur": 40, "poster": 3.5,
+  "scenes": [
+    {"at": 0, "face": "calmo", "cap": "@c1", "rows": [
+      {"t": "GRIN 0.2.1", "c": "v", "b": 1, "at": 0.6},
+      {"t": "@sub1", "c": "t", "at": 1.4},
+      {"t": "@local", "c": "s", "at": 2.4}]},
+    {"at": 6.5, "face": "roda", "cap": "@c2", "aba": 1, "cart": "@aurora", "rows": [
+      {"t": "Aurora.grin.lock", "c": "a", "b": 1, "at": 0.3},
+      {"t": "@l1", "c": "t", "at": 0.9},
+      {"t": "@l2", "c": "s", "at": 1.7},
+      {"t": "@l3", "c": "v", "at": 3.0},
+      {"t": "@l4", "c": "v", "at": 4.4}]},
+    {"at": 13.5, "face": "ok", "cap": "@c3", "rows": [
+      {"t": "GRIN-windows.zip", "c": "s", "at": 0.3},
+      {"chk": "@b1", "m": " ", "done": 1.8, "at": 0.8},
+      {"chk": "@b2", "m": " ", "done": 2.8, "at": 0.8},
+      {"t": "@nopy", "c": "v", "b": 1, "at": 3.8}]},
+    {"at": 20.5, "face": "calmo", "cap": "@c4", "rows": [
+      {"t": "grin/ui/", "c": "a", "b": 1, "at": 0.3},
+      {"t": "  rows.py  actions.py  theme.py", "c": "t", "sz": 28, "at": 0.9},
+      {"t": "  drawing.py  mouse.py", "c": "t", "sz": 28, "at": 1.5},
+      {"typ": "$ ruff check grin tests", "c": "s", "at": 2.4},
+      {"t": "All checks passed!", "c": "v", "b": 1, "at": 4.6}]},
+    {"at": 27.5, "face": "perg", "cap": "@c5", "rows": [
+      {"t": "docs/POR-DENTRO.md", "c": "a", "b": 1, "at": 0.3},
+      {"t": "@g1", "c": "t", "sz": 28, "at": 1.0},
+      {"t": "@g2", "c": "t", "sz": 28, "at": 1.8},
+      {"t": "@g3", "c": "t", "sz": 28, "at": 2.6},
+      {"t": "@g4", "c": "t", "sz": 28, "at": 3.4}]},
+    {"at": 34, "face": "ok", "cap": "@c6", "rows": [
+      {"chk": "@k1", "m": "x", "at": 0.3},
+      {"chk": "@k2", "m": "x", "at": 0.8},
+      {"chk": "@k3", "m": "x", "at": 1.3},
+      {"chk": "@k4", "m": "x", "at": 1.8}]}
+  ],
+  "ev": [[0.3, "ribbit", 0], [9.5, "pop", 0], [10.9, "pop", 0], [15.3, "clique", 0], [16.3, "clique", 0], [25.1, "sino2", 0], [28.5, "pop", 0], [34.6, "ribbit", 0]],
+  "words": {
+    "c1": ["*GRIN 0.2.1*|Sturdier on the inside.", "*GRIN 0.2.1*|Mais firme por dentro."],
+    "sub1": ["Locks, bridges, cleaner code", "Trava, pontes, código limpo"],
+    "c2": ["The frog and your AI|save at the same time.|*Nothing gets lost*.", "O sapo e sua IA gravam|ao mesmo tempo.|*Nada se perde*."],
+    "l1": ["GRIN: saving a decision", "GRIN: gravando uma decisão"],
+    "l2": ["AI (grin note): waits its turn", "IA (grin note): espera a vez"],
+    "l3": ["Frog's decision saved", "Decisão do sapo salva"],
+    "l4": ["AI's note saved too", "Nota da IA salva também"],
+    "c3": ["*Blender* and *OBS* bridges|in the Windows download.", "Pontes do *Blender* e do *OBS*|no download do Windows."],
+    "b1": ["Blender · render finished", "Blender · fim do render"],
+    "b2": ["OBS · recording events", "OBS · eventos de gravação"],
+    "nopy": ["No Python needed.", "Sem precisar de Python."],
+    "c4": ["The window is now *parts*.|A check runs on|*every change*.", "A janela virou *partes*.|Uma checagem roda|a *cada mudança*."],
+    "c5": ["A new guide in Portuguese:|how GRIN works *inside*.", "Guia novo: como o GRIN|funciona *por dentro*."],
+    "g1": ["Everything is a file", "Tudo é arquivo"],
+    "g2": ["store.py: save without breaking", "store.py: gravar sem estragar"],
+    "g3": ["review.py: the voice review", "review.py: a revisão por voz"],
+    "g4": ["mcp.py: how AIs talk to GRIN", "mcp.py: como as IAs falam"],
+    "c6": ["*GRIN 0.2.1*|Same frog,|*sturdier* inside.", "*GRIN 0.2.1*|O mesmo sapo,|*mais firme* por dentro."],
+    "k1": ["Shared files locked", "Arquivos com trava"],
+    "k2": ["Bridges without Python", "Pontes sem Python"],
+    "k3": ["Window split into parts", "Janela em partes"],
+    "k4": ["docs/POR-DENTRO.md", "docs/POR-DENTRO.md"]
+  }
+}
