@@ -41,6 +41,9 @@ def parser():
     c.add_argument("--json", action="store_true")
     c = s.add_parser("review", help="review a video in the browser")
     c.add_argument("video")
+    c = s.add_parser("preflight", help=i18n.t("pf_cli_help"), description=i18n.t("pf_cli_help"))
+    c.add_argument("video", metavar="VIDEO", help=i18n.t("pf_cli_video"))
+    c.add_argument("--json", action="store_true", help=i18n.t("pf_cli_json"))
     c = s.add_parser("load", help="insert a project folder, an editing project or a .grin cartridge")
     c.add_argument("path")
     c = s.add_parser("note", help="write on the cartridge")
@@ -150,6 +153,30 @@ def cmd_notes(a):
           else (Path(last["folder"]) / "notes.md").read_text("utf-8"))
 
 
+def _timestamp(seconds):
+    minutes, ms = divmod(round(seconds * 1000), 60000)
+    hours, minutes = divmod(minutes, 60)
+    return f"{hours:02}:{minutes:02}:{ms // 1000:02}.{ms % 1000:03}"
+
+
+def cmd_preflight(a):
+    from pathlib import Path
+    from grin import i18n, preflight
+    try:
+        findings = preflight.scan(Path(a.video).absolute())
+    except FileNotFoundError as exc:
+        raise ValueError(i18n.t("pf_missing")) from exc
+    if a.json:
+        print(json.dumps(findings, allow_nan=False))
+    elif not findings:
+        print(i18n.t("pf_cli_empty"))
+    else:
+        print(i18n.t("pf_cli_result"))
+        labels = {kind: i18n.t("pf_cli_" + kind) for kind in ("black", "silence", "freeze")}
+        for hit in findings:
+            print(_timestamp(hit["start"]), f"{hit['duration']:.3f} s", labels[hit["kind"]], sep="  ")
+
+
 def cmd_review(a):
     import time
     from grin import review
@@ -198,7 +225,8 @@ def cmd_set(a):
 # One function per command. Each imports what it needs, so "grin mark" stays fast.
 COMMANDS = {None: cmd_open, "open": cmd_open, "apps": cmd_apps, "mcp": cmd_mcp, "run": cmd_run, "mark": cmd_mark,
             "ask": cmd_ask, "state": cmd_state, "notes": cmd_notes, "review": cmd_review, "load": cmd_load,
-            "note": cmd_note, "eject": cmd_eject, "resolve": cmd_resolve, "set": cmd_set}
+            "note": cmd_note, "eject": cmd_eject, "resolve": cmd_resolve, "set": cmd_set,
+            "preflight": cmd_preflight}
 
 
 def act(a):

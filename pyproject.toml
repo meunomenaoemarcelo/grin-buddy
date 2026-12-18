@@ -16,6 +16,7 @@ dependencies = ["psutil>=5.9"]
 
 [project.optional-dependencies]
 voice = ["faster-whisper>=1.1"]
+webview2 = ["pywebview>=6.2.1,<7; sys_platform == 'win32'"]
 
 [project.urls]
 Homepage = "https://meunomenaoemarcelo.github.io/grin-buddy/"
@@ -35,7 +36,7 @@ version = { attr = "grin.__version__" }  # the version lives only in grin/__init
 packages = ["grin", "grin.adapters", "grin.ui"]
 
 [tool.setuptools.package-data]
-grin = ["web/*", "resolve/*.lua"]
+grin = ["web/*", "resolve/*.lua", "panels/premiere/*", "panels/premiere/CSXS/*", "panels/resolve/*"]
 
 [tool.ruff]
 line-length = 120

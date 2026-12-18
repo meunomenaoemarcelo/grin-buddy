@@ -1,6 +1,7 @@
 """Review mode: watch a cut in the browser, talk or type, get timed notes. Everything stays on this computer."""
 from datetime import datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+import hashlib
 import json
 import logging
 import math
@@ -8,7 +9,6 @@ import os
 from pathlib import Path
 import re
 import secrets
-import stat
 import subprocess
 import sys
 import threading
@@ -16,10 +16,11 @@ import time
 import urllib.parse
 import webbrowser
 
-from grin import cartridge, i18n, markers, safety, store
+from grin import history, i18n, markers, safety, store
 
 WEB = Path(__file__).resolve().parent / "web"
-PAGES = {"/": ("index.html", "text/html"), "/app.js": ("app.js", "text/javascript"),
+PAGES = {"/live.js": ("live.js", "text/javascript"), "/capture.js": ("capture.js", "text/javascript"),
+         "/": ("index.html", "text/html"), "/app.js": ("app.js", "text/javascript"),
          "/style.css": ("style.css", "text/css")}
 TYPES = {".mp4", ".m4v", ".mov", ".webm", ".mkv"}
 HIDDEN = dict(creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
@@ -75,7 +76,7 @@ def decode(audio):
     import av
     import numpy as np
     parts = []
-    with av.open(str(audio)) as container:
+    with av.open(str(audio) if isinstance(audio, Path) else audio, format="webm") as container:
         to = av.AudioResampler(format="s16", layout="mono", rate=16000)
         for frame in container.decode(audio=0):
             parts += [f.to_ndarray().reshape(-1) for f in to.resample(frame)]
@@ -98,23 +99,47 @@ def sentences(words):
         yield start, text.strip()
 
 
-def transcribe(audio):
-    """Yields (seconds into the recording, sentence). The model downloads on the first use, then works offline."""
+def load_model():
     os.environ.setdefault("HF_HUB_DISABLE_TELEMETRY", "1")
     from faster_whisper import WhisperModel
-    samples = decode(audio)
-    if samples.size < 1600:
-        return
     c = store.config()
     how = dict(device=c["whisper_device"], compute_type="int8" if c["whisper_device"] == "cpu" else "default")
     try:    # with the model already here, nothing goes to the network
         model = WhisperModel(c["whisper_model"], local_files_only=True, **how)
     except (OSError, ValueError, RuntimeError):
         model = WhisperModel(c["whisper_model"], **how)
+    return model
+
+
+def transcribe(audio, model=None):
+    """Yields (seconds into the recording, sentence). The model downloads once."""
+    samples = decode(audio)
+    if samples.size < 1600:
+        return
+    model = model or load_model()
+    c = store.config()
     segments, _ = model.transcribe(samples, language=c["whisper_language"] or None, vad_filter=True,
                                    vad_parameters=dict(min_silence_duration_ms=700),
                                    condition_on_previous_text=False, word_timestamps=True)
     yield from sentences(w for s in segments for w in s.words or [])
+
+
+def _note(data, typed=False):
+    start = number(data["t"], 0, 1e6)
+    note = dict(t=start, text=markers.clean(data["text"])[:1000],
+                by="typed" if typed or data.get("by") != "voice" else "voice")
+    if "end" in data:
+        note["end"] = number(data["end"], start, 1e6)
+    if "drawing" in data:
+        shape = data["drawing"]
+        kind, points = shape["kind"], shape["points"]
+        low, high = {"point": (1, 1), "region": (2, 2), "pen": (1, 512)}[kind]
+        if not isinstance(points, list) or not low <= len(points) <= high:
+            raise ValueError("Invalid drawing")
+        note["drawing"] = dict(kind=kind, at=number(shape.get("at", start), 0, 1e6),
+                               points=[[round(number(x, 0, 1), 5), round(number(y, 0, 1), 5)]
+                                                  for x, y in points])
+    return note
 
 
 class Review:
@@ -124,15 +149,27 @@ class Review:
         self.video = Path(video).resolve()
         if not self.video.is_file() or self.video.suffix.lower() not in TYPES:
             raise ValueError("Choose a video the browser can play: mp4, mov (H.264) or webm")
+        self.project = history.scope()
+        if self.project == "":
+            raise ValueError(i18n.t("config_read_failed"))
+        info = self.video.stat()
+        identity = (self.project, str(self.video), info.st_size, info.st_mtime_ns)
+        digest = hashlib.sha256(json.dumps(identity).encode()).hexdigest()
+        self.position = store.home() / "positions" / (digest + ".json")
         self.info = probe(self.video)
         self.state, self.error, self.folder = "ready", "", None
         self.notes, self.files = [], []
         self.lock = threading.RLock()
 
+    def bookmark(self, body):
+        position = number(body["t"], 0, 1e6)
+        store.write(self.position, dict(t=position))
+
     def describe(self):
         with self.lock:
             return dict(state=self.state, error=self.error, video=self.video.name, info=self.info, notes=self.notes,
-                        folder=str(self.folder or ""), files=self.files, whisper=has_whisper())
+                        folder=str(self.folder or ""), files=self.files, whisper=has_whisper(),
+                        resume=store.read(self.position).get("t", 0))
 
     def start(self):
         with self.lock:
@@ -142,6 +179,7 @@ class Review:
                 raise ValueError("Already recording")
             self.folder = store.folder("reviews") / (datetime.now().strftime("%Y%m%d-%H%M%S-") + secrets.token_hex(3))
             self.folder.mkdir()
+            self.preview = None
             self.notes, self.files, self.state, self.error = [], [], "recording", ""
 
     def audio(self, data):
@@ -153,8 +191,7 @@ class Review:
 
     def stop(self, d):
         track = [[number(a, 0, 1e9), number(b, 0, 1e6), number(c, 0, 16)] for a, b, c in d["track"][:200000]]
-        typed = [dict(t=number(n["t"], 0, 1e6), text=markers.clean(n["text"])[:1000], by="typed")
-                 for n in d["typed"][:5000]]
+        typed = [_note(n, typed=True) for n in d["typed"][:5000]]
         with self.lock:
             if self.state != "recording":
                 raise ValueError("Not recording")
@@ -165,6 +202,9 @@ class Review:
             voice = self.folder / "voice.webm"
             talk = voice.is_file() and voice.stat().st_size > 0
             store.write(self.folder / "session.json", dict(video=str(self.video), track=track, typed=typed))
+            if self.preview is not None:
+                from grin import live
+                live.finish(self)
             if talk and has_whisper():
                 # listen takes this lock before publishing any results.
                 threading.Thread(target=self.listen, args=(voice, track), daemon=True).start()
@@ -189,8 +229,7 @@ class Review:
     def save(self, d):
         fps = float(number(d["fps"], 1, 240))
         markers.start_frames(d["start"], fps)
-        notes = [dict(t=number(n["t"], 0, 1e6), text=markers.clean(n["text"])[:1000],
-                      by="voice" if n.get("by") == "voice" else "typed") for n in d["notes"][:5000]]
+        notes = [_note(n) for n in d["notes"][:5000]]
         notes = sorted((n for n in notes if n["text"]), key=lambda n: n["t"])
         with self.lock:
             if self.state == "saving":
@@ -200,12 +239,13 @@ class Review:
             previous, self.state = self.state, "saving"
         try:
             self.pictures(notes)
-            review = dict(video=str(self.video), video_name=self.video.name, fps=fps, start=d["start"].strip(),
+            review = dict(project_id=self.project, video=str(self.video), video_name=self.video.name,
+                          fps=fps, start=d["start"].strip(),
                           width=self.info.get("width"), height=self.info.get("height"),
                           duration=self.info.get("duration") or max([n["t"] for n in notes], default=0) + 1,
                           created=datetime.now().astimezone().isoformat(timespec="seconds"), notes=notes)
             files = markers.export(self.folder, review)
-            store.write(store.home() / "latest-review.json", dict(folder=str(self.folder.absolute())))
+            history.remember(self.project, self.folder)
         except Exception:
             with self.lock:
                 self.state = previous
@@ -226,7 +266,7 @@ class Review:
                 break
             name = f"frames/{i:03}.jpg"
             try:
-                subprocess.run([program, "-v", "error", "-nostdin", "-y", "-ss", f"{n['t']:.3f}", "-i",
+                subprocess.run([program, "-v", "error", "-nostdin", "-y", "-ss", f"{n.get('drawing', {}).get('at', n['t']):.3f}", "-i",
                                 str(self.video), "-frames:v", "1", "-vf", "scale=960:-2", str(self.folder / name)],
                                timeout=min(30, remaining), capture_output=True, **HIDDEN)
             except (OSError, subprocess.SubprocessError):
@@ -236,23 +276,8 @@ class Review:
 
 
 def latest():
-    """The last saved review, or None."""
-    folder = store.read(store.home() / "latest-review.json").get("folder")
-    try:
-        path = cartridge.local(folder)
-        root = (store.home() / "reviews").absolute()
-        if path.parent != root or path.name == "..":
-            return None
-        # A junction may redirect to a network share. Check before descending.
-        for directory in (root, path):
-            info = directory.lstat()
-            if not stat.S_ISDIR(info.st_mode) or getattr(info, "st_file_attributes", 0) & stat.FILE_ATTRIBUTE_REPARSE_POINT:
-                return None
-        file = path / "review.json"
-    except (ValueError, OSError, RuntimeError):
-        return None
-    d = store.read(file, limit=LIMIT)
-    return d | dict(folder=folder) if d else None
+    """Latest review of the current cartridge, or standalone review when ejected."""
+    return history.latest_for(history.scope())
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -358,6 +383,12 @@ class Handler(BaseHTTPRequestHandler):
                 self.close_connection = True
                 return self.reply(413, error="Too large")
             data, review = self.rfile.read(length), self.server.review
+            if self.path == "/live":
+                from grin import live
+                return self.reply(**live.preview(review, data))
+            if self.path == "/position":
+                review.bookmark(json.loads(data))
+                return self.reply()
             action = {"/start": lambda: review.start(), "/audio": lambda: review.audio(data),
                       "/stop": lambda: review.stop(json.loads(data)),
                       "/save": lambda: review.save(json.loads(data))}.get(self.path)

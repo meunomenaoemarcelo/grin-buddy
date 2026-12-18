@@ -33,7 +33,7 @@ class Rows:
     def build(self):
         self.rows = []
         typed = self.value.get()
-        if self.message and time.monotonic() < self.until:
+        if not typed.startswith("/") and self.message and time.monotonic() < self.until:
             self.words(self.message, GREEN)
         if typed.startswith("/"):
             for name in COMMANDS:
@@ -42,17 +42,22 @@ class Rows:
             return
         if self.mode in ("apps", "select_apps", "profiles", "profile"):
             return self.app_rows()
-        if self.mode == "setup":
-            self.line(t("welcome"), GREEN, bold=True)
-            self.words(t("app_scope"))
-            self.buttons((t("lookup"), self.find_apps, GREEN), (t("manual_apps"), lambda: self.find_apps(True), TEXT))
-            self.words(t("setup_1"), TEXT)
-            self.words(t("setup_2"))
-            return self.buttons((t("choose"), self.watch_folder, GREEN), (t("skip"), self.end_setup, SOFT))
+        if self.mode in ("history", "export", "panels", "watches", "help", "tools"):
+            return getattr(self, self.mode + "_rows")()
+        if self.mode == "preflight":
+            from grin.ui.preflight import render
+            return render(self)
+        if self.mode in ("setup", "home"):
+            return self.home_rows()
         if self.mode == "eject":
             self.line(t("where"), TEXT, bold=True)
             self.words(t("where_hint"))
-            return self.buttons((t("eject_anyway"), self.eject, TEXT), (t("cancel"), self.escape, SOFT))
+            return self.buttons((t("home_save_eject"), self.submit, GREEN),
+                                (t("eject_anyway"), self.eject, TEXT), (t("cancel"), self.escape, SOFT))
+        self.question_rows()
+        getattr(self, "tab_" + (self.tab or "rest"))()
+
+    def question_rows(self):
         if self.questions and self.tab in (None, "now"):
             q = self.questions[0]
             more = t("more", len(self.questions) - 1) if len(self.questions) > 1 else ""
@@ -61,7 +66,6 @@ class Rows:
             self.words(q.get("detail", ""))
             self.buttons(*((o, lambda o=o: self.answer(q["id"], o), GREEN if i == 0 else TEXT)
                            for i, o in enumerate(q["options"])))
-        getattr(self, "tab_" + (self.tab or "rest"))()
 
     def profiles(self, page=0, key=None):
         self.mode = "profile" if key else "profiles"
@@ -108,7 +112,7 @@ class Rows:
         if self.mode in ("profiles", "profile"):
             return self.profile_rows()
         enabled = adapters.choices()
-        self.buttons((t("profiles"), self.profiles, GREEN))
+        self.buttons((t("profiles"), self.profiles, GREEN), (t("home_panels"), self.show_panels, TEXT))
         if self.mode == "apps":
             for key in adapters.NAMES:
                 if key in enabled:
@@ -190,6 +194,8 @@ class Rows:
         if self.jobs and not self.questions:
             first = next((j for j in self.jobs if j["state"] == "error"), self.jobs[0])
             self.job(first, lambda: self.open("now"))
+        if not self.questions:
+            self.home_rows()
 
     def tab_now(self):
         for j in self.jobs[:6]:
@@ -212,6 +218,7 @@ class Rows:
             self.buttons((t("dismiss"), lambda: [progress.dismiss(i) for i in ended] and self.refresh(), SOFT))
         if not self.jobs and not low and not self.questions:
             self.line(t("nothing"), SOFT)
+        self.buttons((t("home_watch"), self.show_watches, GREEN))
 
     def tab_project(self):
         now = cartridge.active()
@@ -232,6 +239,9 @@ class Rows:
             if current:
                 options.append((t("open_project"), lambda: self.attempt(cartridge.open_path, current), GREEN))
             self.buttons(*options, (t("eject"), self.ask_eject, SOFT))
+            self.buttons((t("stopped"), lambda: self.project_note("stopped"), TEXT),
+                         (t("next"), lambda: self.project_note("next"), TEXT),
+                         (t("decided"), lambda: self.project_note("decision"), TEXT))
         else:
             self.line(t("empty_1"), TEXT)
             self.words(t("empty_2" if windows.ON else "empty_2b"))
@@ -245,15 +255,18 @@ class Rows:
     def tab_review(self):
         self.words(t("review_1"), TEXT)
         self.words(t("review_2"))
-        options = [(t("pick_video"), self.choose_video, GREEN)]
+        options = [(t("home_review"), self.choose_video, RED), (t("pf_title"), self.show_preflight, TEXT)]
         if self.server:
             self.line(t("review_open"), GREEN, self.server.review.video.name[:18])
-            import webbrowser
-            options.append((t("open_review"), lambda: webbrowser.open(self.server.url), TEXT))
+            options.append((t("open_review"), self.reopen_review, TEXT))
+            options.append((t("home_browser"), self.browser_review, TEXT))
+            self.words(t("home_browser_hint"))
         last = review.latest()
         if last:
             self.line(t("last_review"), SOFT, t("notes", len(last.get("notes", []))))
             options.append((t("open_notes"), lambda: self.attempt(cartridge.open_path, last["folder"]), TEXT))
+            options.append((t("history_title"), self.show_history, TEXT))
+            options.append((t("export_title"), self.show_export, TEXT))
         if not review.has_whisper():
-            self.words(t("no_whisper"), AMBER)
+            self.words(t("home_typed"), AMBER)
         self.buttons(*options)

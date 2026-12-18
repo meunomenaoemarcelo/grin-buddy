@@ -3,8 +3,9 @@ from pathlib import Path
 import threading
 from tkinter import filedialog
 
-from grin import asks, cartridge, i18n, resolve_setup, review, store, watch
+from grin import asks, cartridge, i18n, review, store, watch
 from grin.i18n import t
+from grin.ui.home import Home
 from grin.ui.theme import BG, TEXT, SOFT, LINE, FIELD, ACTIVE, HOVER, GREEN, AMBER, RED, COLS, TABS, PAGE, COMMANDS, LOW_DISK  # noqa: F401
 
 
@@ -15,7 +16,7 @@ def close_server(server):
         server.server_close()
 
 
-class Actions:
+class Actions(Home):
     # ---- actions
     def attempt(self, action, *values):
         """Run action; on failure say why and return None."""
@@ -42,8 +43,10 @@ class Actions:
             self.value.set("")
         elif self.mode in ("apps", "select_apps", "profiles", "profile"):
             return self.leave_apps()
-        elif self.mode == "eject":
-            self.mode = None
+        elif self.mode in ("watches", "panels", "help", "tools"):
+            return self.home()
+        elif self.mode in ("eject", "history", "export", "preflight", "home"):
+            self.mode, self.exported = None, None
         elif self.mode != "setup":
             self.tab = None
         self.draw()
@@ -81,8 +84,12 @@ class Actions:
             self.value.set("")
             self.say(t("ejected"), 3)
 
+    def show_preflight(self):
+        self.tab, self.mode, self.page = "review", "preflight", 0
+        self.draw()
+
     def choose_video(self):
-        types = [("Video", " ".join("*" + x for x in sorted(review.TYPES)))]
+        types = [(t("pf_video"), " ".join("*" + x for x in sorted(review.TYPES)))]
         path = filedialog.askopenfilename(parent=self.root, filetypes=types)
         if path:
             self.attempt(self.start_review, path)
@@ -93,13 +100,34 @@ class Actions:
             with previous.lock:
                 if previous.state in ("recording", "transcribing", "saving"):
                     return self.say(t("review_busy"))
-                server = review.serve(path)
+                server = review.serve(path, open_browser=False)
                 previous.state = "closed"
             threading.Thread(target=close_server, args=(self.server,), daemon=True).start()
         else:
-            server = review.serve(path)
-        self.server, self.tab = server, "review"
+            server = review.serve(path, open_browser=False)
+        self.server, self.tab, self.mode = server, "review", None
         self.draw()
+        self.reopen_review()
+
+    def reopen_review(self):
+        if not self.server or not isinstance(self.server.url, str):
+            return
+        try:
+            from grin.player import open_review
+            open_review(self.root, self.server.url)
+        except (ImportError, ValueError, OSError, RuntimeError):
+            self.say(t("home_player_failed"), 10)
+
+    def browser_review(self):
+        import webbrowser
+        from grin.player import check_url
+        if self.server:
+            try:
+                if webbrowser.open(check_url(self.server.url)):
+                    return
+            except (ValueError, OSError, webbrowser.Error):
+                pass
+            self.say(t("home_browser_failed"), 8)
 
     def watch_folder(self):
         path = filedialog.askdirectory(parent=self.root)
@@ -110,7 +138,8 @@ class Actions:
             ok, _ = self.saved(store.update_config, lambda c: dict(
                 export_folders=c["export_folders"] + [path] * (path not in c["export_folders"])))
             if ok:
-                self.end_setup()
+                if self.mode != "watches":
+                    self.end_setup()
                 self.say(t("folder_added", path))
 
     def end_setup(self):
@@ -135,8 +164,9 @@ class Actions:
         self.value.set("")
         actions = {"load": self.choose_project, "eject": self.ask_eject, "review": self.choose_video,
                    "watch": self.watch_folder, "apps": self.show_apps, "focus": self.toggle_focus,
-                   "language": self.toggle_language,
-                   "resolve": lambda: self.attempt(lambda: (resolve_setup.install(), self.say(t("resolve_ok"), 20)))}
+                   "language": self.toggle_language, "history": self.show_history, "export": self.show_export,
+                   "tour": self.tour, "preflight": self.show_preflight,
+                   "resolve": lambda: self.install_panel("legacy")}
         if name in actions:
             actions[name]()
 

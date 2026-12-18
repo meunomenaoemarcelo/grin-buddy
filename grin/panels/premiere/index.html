@@ -1,0 +1,21 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; base-uri 'none'; form-action 'none'">
+  <title>GRIN</title>
+  <link rel="stylesheet" href="panel.css">
+</head>
+<body>
+  <header><strong>(o)_(o) &nbsp; GRIN</strong><span id="count"></span></header>
+  <input type="file" id="file" hidden accept=".json">
+  <div class="bar"><button id="pick"></button><button id="bind"></button></div>
+  <div id="source"></div>
+  <div id="target"></div>
+  <div id="status" role="status"></div>
+  <main id="notes"></main>
+  <button id="apply" disabled></button>
+  <script src="labels.js"></script>
+  <script src="panel.js"></script>
+</body>
+</html>

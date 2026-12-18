@@ -1,10 +1,11 @@
 """What an agent needs to know right now, in one read."""
-from grin import asks, cartridge, progress, review
+from grin import asks, cartridge, history, progress
 from grin.safety import plain
 
 
 def snapshot():
-    now, project, last = cartridge.active(), None, review.latest()
+    now, key = history.context()
+    project, last = None, history.latest_for(key)
     if now:
         d = now[1]
         current = cartridge.current_project(d)

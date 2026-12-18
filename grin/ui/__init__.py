@@ -1,7 +1,8 @@
 """The frog's window. It draws what the other modules say and passes your clicks back to them.
 
-The window is one class made of four parts, each in its own file:
-rows.py (what to show), actions.py (what clicks do), mouse.py and drawing.py. Colors live in theme.py.
+The window combines visual settings in shell.py with
+rows.py (what to show), actions.py (what clicks do), notes.py (notes across cuts, exports, tour),
+mouse.py and drawing.py. Colors live in theme.py.
 """
 import logging
 from queue import Empty, SimpleQueue
@@ -16,10 +17,12 @@ from grin.ui.theme import BG, TEXT, SOFT, LINE, FIELD, ACTIVE, HOVER, GREEN, AMB
 from grin.ui.actions import Actions
 from grin.ui.drawing import Drawing
 from grin.ui.mouse import Mouse
+from grin.ui.notes import Notes
 from grin.ui.rows import Rows
+from grin.ui.shell import Shell
 
 
-class Window(Rows, Actions, Mouse, Drawing):
+class Window(Rows, Actions, Notes, Mouse, Drawing, Shell):
     def __init__(self, root, live=True):
         """live=False draws the window without timers, threads, hotkey or file drop (tests and screenshots)."""
         self.root, self.live = root, live
@@ -31,7 +34,7 @@ class Window(Rows, Actions, Mouse, Drawing):
         family = next((f for f in ("Cascadia Mono", "Cascadia Code", "Consolas", "Menlo", "DejaVu Sans Mono")
                        if f in names), "TkFixedFont")
         self.fonts = {k: font.Font(family=family, size=s, weight=w) for k, s, w in
-                      (("n", 10, "normal"), ("b", 10, "bold"), ("clock", 19, "bold"))}
+                      (("n", 11, "normal"), ("b", 11, "bold"))}
         self.dx, self.dy = self.fonts["n"].measure("0"), self.fonts["n"].metrics("linespace")
         self.w, self.row = COLS * self.dx, round(1.8 * self.dy)
         self.c = tk.Canvas(root, bg=BG, highlightthickness=0, bd=0, width=self.w)
@@ -57,6 +60,7 @@ class Window(Rows, Actions, Mouse, Drawing):
         self.place = store.read(store.home() / "window.json")
         if not store.config()["setup_done"]:
             self.mode = "setup"
+        self.setup_shell()
         self.refresh()
         if live:
             self.drop = windows.Drop(root)
@@ -67,6 +71,7 @@ class Window(Rows, Actions, Mouse, Drawing):
 
     # ---- state
     def refresh(self):
+        self.auto_mini()
         self.jobs, self.questions = progress.items(), asks.pending()
         initial = not hasattr(self, "refreshed")
         self.refreshed = True
@@ -115,7 +120,8 @@ class Window(Rows, Actions, Mouse, Drawing):
         self.refresh()
 
     def show(self):
-        self.small = False
+        self.override = self.automatic
+        self.small = self.automatic = False
         self.draw()
         self.root.deiconify()
         self.root.lift()
