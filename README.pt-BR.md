@@ -48,7 +48,7 @@ O [ffmpeg](https://ffmpeg.org/download.html) é opcional. Com ele, o GRIN sabe o
 
 ## O que funciona hoje
 
-Esta é a versão 0.1. Prefiro dizer o que falta a deixar você descobrir.
+Isto descreve a versão 0.2.2, a última publicada. Prefiro dizer o que falta a deixar você descobrir.
 
 | | Situação |
 |---|---|
@@ -62,9 +62,9 @@ Esta é a versão 0.1. Prefiro dizer o que falta a deixar você descobrir.
 
 Se você testar algo da tabela que diz "ainda não", [abra uma issue](https://github.com/meunomenaoemarcelo/grin-buddy/issues) e conte como foi.
 
-## Adaptadores opcionais no branch `adaptativo`
+## Adaptadores opcionais
 
-Na pasta deste branch, use `python -m grin`. O pacote da versão 0.1.2 publicada não contém estes adaptadores.
+Estes adaptadores vêm nas versões publicadas desde a 0.2.0, incluindo a 0.2.2.
 
 Em `/apps` → **Pastas de saída e notas**, escolha o app. **Escolher pasta** guarda uma pasta local por app em `watches.json`. O sapo vigia essa pasta sempre que estiver aberto. **Parar de vigiar** revoga essa escolha. **Exportar última revisão** cria uma cópia das notas em uma subpasta nova de `exports` do GRIN. O XML do Premiere inclui o caminho local do vídeo. Exportar notas não ativa a vigilância.
 
@@ -106,7 +106,7 @@ Use apenas pastas locais, sem montagens de rede. O GRIN ignora arquivos antigos 
 
 - **After Effects** — Ao iniciar `aerender` por `grin run --`, o leitor experimental usa contadores explícitos de quadros e duração. O código de saída determina o resultado do processo.
 - **OBS Studio** — Ative a função extra, consulte `python -m grin apps --obs` e adicione esse arquivo manualmente em *Tools > Scripts* com Python configurado. Ele comunica início, pausa, retomada e parada localmente. A parada não comprova a integridade da gravação. Para remover, retire o script nessa janela e desative a função no GRIN.
-- **Resolve** — Só use `/resolve` se quiser instalar os dois scripts. Para remover, feche o Resolve e retire `GRIN Import Markers.lua` e `GRIN Watch Renders.lua` da pasta `Fusion/Scripts/Utility` do usuário.
+- **Resolve** — Só use `/resolve` se quiser instalar os dois scripts. Para remover, feche o Resolve e retire `GRIN Import Markers.lua` e `GRIN Watch Renders.lua` da pasta `Fusion/Scripts/Utility` do usuário. Veja o aviso sobre o `latest-markers.tsv` mais abaixo.
 
 No sapo, abra `/apps`. Procure aplicativos ou escolha à mão, marque as funções desejadas e clique em **Ativar selecionados**. Use **Desativar** na mesma tela para interromper os avisos. Os trabalhos em andamento continuam no programa. A busca consulta nomes locais, pastas convencionais e PATH. `python -m grin apps` só lista pistas, sem guardar o inventário nem executar programas.
 
@@ -134,6 +134,8 @@ grin run --name "Render do título" -- blender -b titulo.blend -s 1 -e 240 -a
 ```
 
 **DaVinci Resolve.** Use `/watch` antes de exportar. No Resolve Free 21.1.1, os scripts instalados por `/resolve` não têm acesso a arquivos via Lua. Para os marcadores, use o EDL.
+
+**Aviso sobre o `latest-markers.tsv`.** Cada revisão salva sobrescreve um único arquivo global, `latest-markers.tsv`, na pasta do GRIN. Ele não pertence a um projeto. O script antigo `GRIN Import Markers.lua` lê esse arquivo e, por isso, importa a última revisão salva, que pode ser de outro projeto. O arquivo também guarda o texto das notas em texto puro. Confira qual revisão você salvou por último antes de rodar o script.
 
 **Modo Visão.** Digite `/review` e escolha um mp4. Fale enquanto assiste. Pode pausar, voltar e mudar a velocidade: cada nota fica no tempo certo. Confira o texto e salve. Você recebe:
 
@@ -167,11 +169,25 @@ Experimente: *"Leia as minhas notas do GRIN e faça uma lista de cortes."* Agent
 ## O que o GRIN não faz
 
 - Não apaga, move nem renomeia os seus arquivos.
-- Não muda os seus projetos. Os marcadores vão para arquivos novos, ou para o Resolve quando você roda o script.
+- O GRIN exporta os marcadores em arquivos separados. Rodar um script de importação no editor pode adicionar marcadores ao projeto aberto.
 - Não envia nada para lugar nenhum. Só o modelo de voz é baixado, uma vez. Um agente que você conectar consegue ler as suas notas e pode enviá-las para a empresa dele.
 - Nada pisca.
 
 Os arquivos do GRIN ficam em `%LOCALAPPDATA%\GRIN` (Windows), `~/Library/Application Support/GRIN` (macOS) ou `~/.local/share/grin` (Linux). Apague a pasta e ele esquece tudo.
+
+## Em desenvolvimento (0.3.0.dev1, não publicado)
+
+Os downloads da 0.2.2 acima ainda não incluem estas funções experimentais. Rode `python -m grin` na pasta do código em desenvolvimento ou veja [como usar a janela e montar a versão portátil](docs/UX.md) no Windows.
+
+Clique em **Ligar Modo Visão** e escolha um vídeo local. O [Modo Visão](docs/VISION.md) aceita notas digitadas, prévias de fala ao vivo e transcrição ao parar. O [player do Windows](docs/PLAYER.md) usa WebView2 quando disponível. Clique em **Abrir no navegador** antes de [gravar a tela](docs/CAPTURE.md). A primeira transcrição pode baixar um modelo.
+
+- [Histórico de revisões](docs/HISTORY.md). Use `/history` para resolver ou reabrir notas de diferentes cortes do mesmo projeto.
+- [Conferência antes da entrega](docs/PREFLIGHT.md). Rode `grin preflight VIDEO` com o FFmpeg local para conferir possíveis trechos de tela preta, silêncio e imagem congelada.
+- [Tour](docs/ONBOARDING.md). Experimente uma revisão simulada sem precisar de um vídeo seu.
+
+Em **Mais ações → Painéis de edição**, escolha o [painel CEP sem assinatura para Premiere Pro 2022](docs/PREMIERE.md) ou a [janela Lua do Resolve](docs/RESOLVE.md). O Premiere pode exigir um ambiente de desenvolvimento CEP. No Resolve, o suporte varia conforme a edição. Os dois ainda precisam de testes nos editores reais. Os scripts avulsos continuam disponíveis em `/export`. Trabalhe numa cópia da sequência. Se a importação for interrompida após a confirmação, alguns marcadores podem já ter entrado.
+
+O `latest-markers.tsv` antigo continua global. Leia o aviso em [Usar](#usar).
 
 ## Ajudar
 

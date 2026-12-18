@@ -48,7 +48,7 @@ If the terminal does not find `grin`, use `python -m grin`.
 
 ## What works today
 
-This is version 0.1. I would rather tell you what is missing than let you find out.
+This describes version 0.2.2, the latest release. I would rather tell you what is missing than let you find out.
 
 | | Status |
 |---|---|
@@ -62,9 +62,9 @@ This is version 0.1. I would rather tell you what is missing than let you find o
 
 If you try something from this table that says "not yet", please [open an issue](https://github.com/meunomenaoemarcelo/grin-buddy/issues) and say how it went.
 
-## Optional adapters on the `adaptativo` branch
+## Optional adapters
 
-Run `python -m grin` from this checkout. The published 0.1.2 release predates these features.
+These adapters ship in releases since 0.2.0, including 0.2.2.
 
 Open `/apps` → **Export folders and notes** and select an app. **Choose folder** saves one local folder per app in `watches.json`. The frog watches it whenever it runs. **Stop watching** revokes that choice. **Export last review** writes notes to a fresh subfolder under GRIN’s `exports`. Premiere XML includes the local video path. Exporting notes leaves folder settings unchanged.
 
@@ -106,7 +106,7 @@ Choose local folders only, avoiding network mounts. Existing files are ignored u
 
 - **After Effects** — For `aerender` launched via `grin run --`, an experimental reader uses explicit duration and frame counters. The exit code determines the process result.
 - **OBS Studio** — Enable the extra feature, run `python -m grin apps --obs` and manually add that file under *Tools > Scripts* with Python configured. It reports recording start, pause, resume and stop locally. A stop event cannot confirm recording integrity. Remove the script in that window and disable the feature in GRIN to uninstall.
-- **Resolve** — Use `/resolve` only to install the two optional scripts. To remove them, close Resolve and remove `GRIN Import Markers.lua` and `GRIN Watch Renders.lua` from the user’s `Fusion/Scripts/Utility` folder.
+- **Resolve** — Use `/resolve` only to install the two optional scripts. To remove them, close Resolve and remove `GRIN Import Markers.lua` and `GRIN Watch Renders.lua` from the user’s `Fusion/Scripts/Utility` folder. See the warning about `latest-markers.tsv` below.
 
 Open `/apps` on the frog. Find apps or choose manually, check the features you want and click **Enable selected**. Use **Disable** there to stop reporting. Jobs already running continue in the host. Discovery checks local app names, standard folders and PATH. `python -m grin apps` lists hints without saving an inventory or starting programs.
 
@@ -134,6 +134,8 @@ grin run --name "Title render" -- blender -b title.blend -s 1 -e 240 -a
 ```
 
 **DaVinci Resolve.** Use `/watch` before exporting. In Resolve Free 21.1.1 the scripts installed by `/resolve` lack Lua file access. Use the EDL for markers.
+
+**Warning about `latest-markers.tsv`.** Every saved review overwrites one global file, `latest-markers.tsv`, in GRIN's folder. It does not belong to a project. The legacy `GRIN Import Markers.lua` script reads it, so it imports the review saved last, which may come from another project. The file also keeps the note text in plain text. Check which review you saved last before you run the script.
 
 **Review.** Type `/review` and choose an mp4. Speak while you watch. You can pause, go back and change the speed: each note keeps the right time. Check the text, then save. You get:
 
@@ -167,11 +169,25 @@ Try: *"Read my GRIN notes and make a list of cuts."* Agents without MCP can use 
 ## What GRIN will not do
 
 - It does not delete, move or rename your files.
-- It does not change your projects. Markers go into new files, or into Resolve when you run the script.
+- GRIN exports marker files separately. Running an import script in your editor can add markers to the open project.
 - It does not send anything anywhere. Only the speech model is downloaded, once. An agent you connect can read your notes and may send them to its own company.
 - Nothing blinks or flashes.
 
 GRIN keeps its files in `%LOCALAPPDATA%\GRIN` (Windows), `~/Library/Application Support/GRIN` (macOS) or `~/.local/share/grin` (Linux). Delete the folder and it forgets everything.
+
+## In development (0.3.0.dev1, not released)
+
+The published 0.2.2 downloads above do not include these experiments. Run `python -m grin` from the development source folder, or see [desktop controls and portable builds](docs/UX.md) for local Windows packaging.
+
+Select **Start Vision Mode** and choose a local video. [Vision](docs/VISION.md) supports typed notes, live speech previews and transcription after playback. The [Windows player](docs/PLAYER.md) uses WebView2 when available. Choose **Open in browser** before [recording the screen](docs/CAPTURE.md). The first voice transcription may download a model.
+
+- [Review history](docs/HISTORY.md). Use `/history` to resolve or reopen notes across cuts of the same project.
+- [Preflight](docs/PREFLIGHT.md). Run `grin preflight VIDEO` with local FFmpeg to flag possible black frames, silence and frozen video for review.
+- [Tour](docs/ONBOARDING.md). Try a simulated review without your own media.
+
+**More actions → Editor panels** offers an [unsigned Premiere Pro 2022 CEP panel](docs/PREMIERE.md) and a [Resolve Lua window](docs/RESOLVE.md). Premiere may require a CEP development setup. Resolve support varies by edition. Both need real editor testing. The standalone scripts remain available via `/export`. Work on a copy of the sequence. A confirmed import can leave partial markers if interrupted.
+
+The legacy `latest-markers.tsv` stays global. Read the warning in [Use it](#use-it).
 
 ## Help
 

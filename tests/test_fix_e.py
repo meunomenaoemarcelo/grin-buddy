@@ -49,10 +49,19 @@ class ReleaseFixes(unittest.TestCase):
                 self.assertRegex(line, r"^\S+==\S+ --hash=sha256:[a-f0-9]{64}$")
 
     def test_installation_verification_in_both_languages(self):
+        version = re.search(r'__version__ = "([^"]+)"', (ROOT / "grin/__init__.py").read_text(encoding="utf8"))[1]
+        self.assertRegex(version, r"^\d+\.\d+\.\d+(?:\.dev\d+)?$")
+        tag = "v" + version
+        if ".dev" in version:
+            # The site index lists published releases newest first. Dev builds have no public tag.
+            tag = json.loads((ROOT / "docs/releases.json").read_text(encoding="utf8"))[0]["tag"]
+            self.assertRegex(tag, r"^v\d+\.\d+\.\d+$")
         for name in ("README.md", "README.pt-BR.md"):
             text = (ROOT / name).read_text(encoding="utf8")
             # GitHub's tag archives are not byte-stable, so a pinned hash breaks installs (it did in 0.2.2).
             self.assertNotRegex(text, r'\.zip#sha256=')
-            version = re.search(r'__version__ = "([^"]+)"', (ROOT / "grin/__init__.py").read_text(encoding="utf8"))[1]
-            self.assertIn(f"archive/refs/tags/v{version}.zip", text)
-            self.assertIn("gh attestation verify GRIN-windows.zip", text)
+            self.assertEqual(set(re.findall(r"archive/refs/tags/([^/\s]+?)\.zip", text)), {tag})
+            self.assertIn(f"gh attestation verify GRIN-windows.zip --repo meunomenaoemarcelo/grin-buddy "
+                          f"--source-ref refs/tags/{tag}\n", text)
+            if ".dev" in version:
+                self.assertIn(version, text)

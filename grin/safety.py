@@ -3,9 +3,11 @@
 Text in GRIN's JSON files can come from any local process or AI agent, so it is treated as data:
 never as a path to trust, a program to run or a line to obey.
 """
+import hashlib
 import os
 from pathlib import Path, PureWindowsPath
 import re
+import stat
 import sys
 import unicodedata
 
@@ -42,8 +44,29 @@ def no_controls(text):
     )
 
 
+def _bundled_ffmpeg():
+    """Accept exactly the optional local-build binary, never a relative path or an environment override."""
+    base = getattr(sys, "_MEIPASS", None)
+    if not getattr(sys, "frozen", False) or not base or network_path(base) or not Path(base).is_absolute():
+        return None
+    path = Path(base) / "ffmpeg-win-x86_64-v9.0.2.exe"
+    try:
+        info = path.lstat()
+        if not stat.S_ISREG(info.st_mode) or getattr(info, "st_file_attributes", 0) & stat.FILE_ATTRIBUTE_REPARSE_POINT:
+            return None
+        digest = hashlib.sha256()
+        with path.open("rb") as stream:
+            for block in iter(lambda: stream.read(1024 * 1024), b""):
+                digest.update(block)
+        if digest.hexdigest() == "3256173f3f8bffd7df12227c68adf68025edb1832273a9530688a7bb1ed8edec":
+            return str(path)
+    except OSError:
+        pass
+    return None
+
+
 def find_program(name):
-    """Absolute path to a program found on PATH, never in the current folder. None if missing.
+    """Resolve an absolute path, a program on PATH, or the optional frozen FFmpeg fallback.
 
     On Windows, CreateProcess and shutil.which look in the current folder first, so a planted ffmpeg.bat
     or ffprobe.exe there would run instead of the real one. Batch files are refused because cmd.exe
@@ -63,7 +86,7 @@ def find_program(name):
             continue
         if candidate.is_file() and os.access(candidate, os.X_OK):
             return str(candidate)
-    return None
+    return _bundled_ffmpeg() if name == "ffmpeg" else None
 
 
 def _on_path(name):

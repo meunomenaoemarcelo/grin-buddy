@@ -13,18 +13,48 @@
  (  \_/  )
  /|     |\
 (_/'---'\_)</pre>
-  <div><h1 data-t="title"></h1><p data-t="intro"></p></div>
+  <div><h1>GRIN / <span data-t="title"></span></h1><p id="filename"></p></div>
+  <span class="local" data-t="intro"></span>
 </header>
 <main>
   <section id="player">
-    <video id="video" preload="auto" controls playsinline></video>
-    <form id="write" hidden><label for="note">grin&gt;</label><input id="note" autocomplete="off" maxlength="1000"></form>
+    <div class="view">
+      <video id="video" preload="auto" controls playsinline></video>
+      <canvas id="ink" aria-hidden="true"></canvas>
+    </div>
+    <div class="bar">
+      <output id="position">00:00.0</output>
+      <button id="resume" hidden></button>
+      <label><span data-t="sound_video"></span> <input type="range" id="volume" min="0" max="1" step=".01" value="1"></label>
+      <label id="mic_control" hidden><span data-t="sound_mic"></span> <input type="range" id="mic_gain" min="0" max="2" step=".05" value="1"></label>
+      <button id="stop" class="main" data-t="stop" hidden></button>
+      <button id="full" data-t="fullscreen"></button>
+    </div>
+    <div id="tools" hidden>
+      <button data-tool="point" data-t="point"></button>
+      <button data-tool="region" data-t="region"></button>
+      <button data-tool="pen" data-t="pen"></button>
+      <button id="in" data-t="in_point"></button>
+      <button id="out" data-t="out_point"></button>
+      <button id="clear" data-t="clear"></button>
+    </div>
+    <div id="feedback" role="status"></div>
+    <form id="write" hidden><label for="note">grin&gt;</label><input id="note" autocomplete="off" maxlength="1000"><button data-t="add" type="submit"></button></form>
     <p id="live" role="status" hidden><b id="mode"></b><span id="meter" aria-hidden="true"><i></i></span><span id="count"></span></p>
+    <div id="station">
+    <div id="speech"></div>
     <p class="row"><button id="record" class="main" data-t="record"></button>
       <button id="typed" data-t="typed_only"></button>
-      <button id="stop" class="main" data-t="stop" hidden></button></p>
-    <p class="soft"><span data-t="keys"></span> <span data-t="local"></span></p>
+      </p>
+    <p class="soft shortcuts" data-t="keys"></p>
+    <p class="soft" data-t="local"></p>
+    <div id="capture"></div>
     <p id="problem" role="alert" hidden></p>
+    </div>
+  </section>
+  <section id="queue" hidden>
+    <h2 data-t="queue"></h2>
+    <ol id="drafts"></ol>
   </section>
   <section id="result" hidden>
     <h2 id="heading" tabindex="-1"></h2>
@@ -43,6 +73,7 @@
     </div>
   </section>
 </main>
+<script src="/live.js"></script>
 <script src="/app.js"></script>
 </body>
 </html>
