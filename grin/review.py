@@ -127,12 +127,14 @@ class Review:
         self.info = probe(self.video)
         self.state, self.error, self.folder = "ready", "", None
         self.notes, self.files = [], []
+        self.pending_frames = 0
         self.lock = threading.RLock()
 
     def describe(self):
         with self.lock:
             return dict(state=self.state, error=self.error, video=self.video.name, info=self.info, notes=self.notes,
-                        folder=str(self.folder or ""), files=self.files, whisper=has_whisper())
+                        folder=str(self.folder or ""), files=self.files, whisper=has_whisper(),
+                        pending_frames=self.pending_frames)
 
     def start(self):
         with self.lock:
@@ -143,6 +145,7 @@ class Review:
             self.folder = store.folder("reviews") / (datetime.now().strftime("%Y%m%d-%H%M%S-") + secrets.token_hex(3))
             self.folder.mkdir()
             self.notes, self.files, self.state, self.error = [], [], "recording", ""
+            self.pending_frames = 0
 
     def audio(self, data):
         with self.lock:
@@ -156,6 +159,8 @@ class Review:
         typed = [dict(t=number(n["t"], 0, 1e6), text=markers.clean(n["text"])[:1000], by="typed")
                  for n in d["typed"][:5000]]
         with self.lock:
+            if self.state in ("transcribing", "edit", "saving", "saved"):
+                return  # A lost /stop response must not restart transcription or overwrite edits.
             if self.state != "recording":
                 raise ValueError("Not recording")
             for key, low, high in (("fps", 1, 240), ("width", 1, 20000), ("height", 1, 20000), ("duration", 0, 1e6)):
@@ -199,7 +204,7 @@ class Review:
                 raise ValueError("Nothing to save yet")
             previous, self.state = self.state, "saving"
         try:
-            self.pictures(notes)
+            pending = self.pictures(notes)
             review = dict(video=str(self.video), video_name=self.video.name, fps=fps, start=d["start"].strip(),
                           width=self.info.get("width"), height=self.info.get("height"),
                           duration=self.info.get("duration") or max([n["t"] for n in notes], default=0) + 1,
@@ -212,27 +217,39 @@ class Review:
             raise
         with self.lock:
             self.files, self.notes, self.state, self.error = files, notes, "saved", ""
+            self.pending_frames = pending
 
     def pictures(self, notes):
         """One small frame per note, so an agent can see what you were talking about. Needs ffmpeg."""
+        targets = notes[:200]
+        previous = {n["t"]: n["frame"] for n in self.notes if "frame" in n}
+        for n in targets:
+            name = previous.get(n["t"])
+            if name and (self.folder / name).is_file():
+                n["frame"] = name
         program = safety.find_program("ffmpeg")
         if not program:
-            return
+            return sum("frame" not in n for n in targets) if self.pending_frames else 0
         (self.folder / "frames").mkdir(exist_ok=True)
         deadline = time.monotonic() + 60
-        for i, n in enumerate(notes[:200], 1):
+        for i, n in enumerate(targets, 1):
+            if "frame" in n:
+                continue
+            name = f"frames/{i:03}-{n['t']:.3f}.jpg"
             remaining = deadline - time.monotonic()
             if remaining <= 0:
                 break
-            name = f"frames/{i:03}.jpg"
             try:
                 subprocess.run([program, "-v", "error", "-nostdin", "-y", "-ss", f"{n['t']:.3f}", "-i",
                                 str(self.video), "-frames:v", "1", "-vf", "scale=960:-2", str(self.folder / name)],
-                               timeout=min(30, remaining), capture_output=True, **HIDDEN)
+                               timeout=min(30, remaining), capture_output=True, check=True, **HIDDEN)
+            except (subprocess.CalledProcessError, subprocess.TimeoutExpired):
+                continue
             except (OSError, subprocess.SubprocessError):
-                return
+                break
             if (self.folder / name).is_file():
                 n["frame"] = name
+        return sum("frame" not in n for n in targets)
 
 
 def latest():

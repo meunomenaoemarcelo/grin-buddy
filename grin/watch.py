@@ -105,8 +105,28 @@ def grin_run(args):
         return False
     program = Path(args[0]).stem.casefold()
     if program.startswith("python"):
-        args = args[2:] if args[1:2] == ["-m"] else args[1:]
+        args = args[1:]
+        while args and args[0].startswith("-"):
+            flag, args = args[0], args[1:]
+            if flag in ("-m", "--"):
+                break
+            if flag.startswith("-c") or flag == "-":
+                return False
+            if flag in ("-X", "-W", "--check-hash-based-pycs"):
+                args = args[1:]
     return len(args) >= 2 and Path(args[0]).stem.casefold() == "grin" and args[1] == "run"
+
+
+def run_parent(parent):
+    """The job also identifies launchers with Python flags or inaccessible command lines."""
+    job = store.read(store.home() / "progress" / f"run-{parent.pid}.json")
+    if (job.get("source") == "run" and job.get("state") == "running" and job.get("pid") == parent.pid
+            and store.finite(job.get("started")) and job["started"] >= parent.create_time()):
+        return True
+    try:
+        return grin_run(parent.cmdline())
+    except (psutil.Error, OSError):
+        return False
 
 
 class Watcher:
@@ -171,7 +191,7 @@ class Watcher:
             if (p.info["name"] or "").lower() not in ("ffmpeg", "ffmpeg.exe"):
                 continue
             try:
-                if any(grin_run(parent.cmdline()) for parent in p.parents()[:3]):
+                if any(run_parent(parent) for parent in p.parents()[:3]):
                     continue   # grin run already reports it
                 args = p.cmdline()
             except (psutil.Error, OSError):

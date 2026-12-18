@@ -28,7 +28,7 @@ def frame(seconds, fps):
 def timecode(frames, fps):
     """Non-drop timecode."""
     base = round(rate(fps))
-    s, f = divmod(frames % (86400 * base), base)
+    s, f = divmod(frames, base)
     return f"{s // 3600:02}:{s // 60 % 60:02}:{s % 60:02}:{f:02}"
 
 

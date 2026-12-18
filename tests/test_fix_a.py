@@ -98,7 +98,35 @@ class ReviewFixes(unittest.TestCase):
         self.assertEqual(response.status, 403)
         response.read()
         self.assertTrue(response.will_close)
-        with mock.patch.object(server, "slots") as slots, mock.patch.object(server, "shutdown_request") as close:
-            slots.acquire.return_value = False
-            server.process_request(None, None)
-            close.assert_called_once_with(None)
+
+    def test_slow_connections_fill_and_release_slots(self):
+        with mock.patch.object(review, "probe", return_value={}):
+            server = review.serve(self.video, open_browser=False)
+        self.addCleanup(server.server_close)
+        self.addCleanup(server.shutdown)
+
+        def status():
+            conn = http.client.HTTPConnection("127.0.0.1", server.server_port, timeout=4)
+            self.addCleanup(conn.close)
+            conn.request("GET", "/status", headers={"X-Grin-Key": server.key})
+            response = conn.getresponse()
+            response.read()
+            self.assertEqual(response.status, 200)
+            return conn
+
+        # Each successful request has its own live worker waiting for the next header.
+        clients = [status() for _ in range(16)]
+        with self.assertRaises((ConnectionResetError, ConnectionAbortedError, BrokenPipeError,
+                                http.client.RemoteDisconnected)):
+            status()
+        released = threading.Event()
+        original = server.slots.release
+
+        def release():
+            original()
+            released.set()
+
+        with mock.patch.object(server.slots, "release", release):
+            clients.pop().close()
+            self.assertTrue(released.wait(4))
+        status()

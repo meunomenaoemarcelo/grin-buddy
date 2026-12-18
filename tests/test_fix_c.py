@@ -1,11 +1,13 @@
 import os
 from pathlib import Path
+import shutil
+import subprocess
 import sys
 import tempfile
 import unittest
 from unittest import mock
 
-from grin import run, watch, windows
+from grin import progress, run, watch, windows
 
 
 class ExecutionTests(unittest.TestCase):
@@ -50,10 +52,32 @@ class ExecutionTests(unittest.TestCase):
             self.assertEqual(mark.call_args.args[4], "error")
 
     def test_ancestor_command(self):
-        for args in (["grin.exe", "run"], ["python", "grin.py", "run"], ["python", "-m", "grin", "run"]):
+        for args in (["grin.exe", "run"], ["python", "grin.py", "run"], ["python", "-m", "grin", "run"],
+                     ["python", "-u", "-m", "grin", "run"], ["python", "-X", "dev", "-m", "grin", "run"]):
             self.assertTrue(watch.grin_run(args))
-        for args in ([], ["npm", "run", "render", "/grin"], ["foo", "grin", "run"], ["grin", "runner"]):
+        for args in ([], ["npm", "run", "render", "/grin"], ["foo", "grin", "run"], ["grin", "runner"],
+                     ["python", "-c", "pass", "-m", "grin", "run"]):
             self.assertFalse(watch.grin_run(args))
+
+    def test_ffmpeg_under_python_flags(self):
+        parent = mock.Mock(pid=os.getpid())
+        parent.create_time.return_value = 1
+        parent.cmdline.return_value = ["python", "-u", "-X", "dev", "-m", "grin", "run"]
+        child = mock.Mock(pid=123, info={"name": "ffmpeg"})
+        child.parents.return_value = [parent]
+        child.cmdline.return_value = ["ffmpeg", "out.mp4"]
+        job = f"run-{parent.pid}"
+        progress.mark(job, "encode", source="run")
+        watcher = watch.Watcher()
+        with mock.patch.object(watch, "psutil") as ps:
+            ps.process_iter.return_value = [child]
+            watcher.ffmpeg()
+            self.assertEqual(watcher.processes, {})
+            parent.cmdline.assert_not_called()
+            parent.cmdline.return_value = ["other"]
+            parent.create_time.return_value = 10**12  # reused PID
+            watcher.ffmpeg()
+            self.assertEqual(watcher.processes, {123: "out.mp4"})
 
     def test_hotkey(self):
         for value in ("ctrl+alt+\xdf", "ctrl+\u212a", None):
@@ -64,17 +88,23 @@ class ExecutionTests(unittest.TestCase):
 
     @mock.patch.object(windows, "ON", True)
     @mock.patch("subprocess.CREATE_NO_WINDOW", 0, create=True)
-    @mock.patch.dict(os.environ, SystemRoot=str(Path.cwd()))
     def test_toast(self):
-        with mock.patch("subprocess.Popen", side_effect=ValueError) as launch:
+        with mock.patch.dict(os.environ, SystemRoot=str(self.root)), \
+                mock.patch("subprocess.Popen", side_effect=ValueError) as launch:
             windows.toast("a\0b", "c\0d")
             args, kwargs = launch.call_args
-            self.assertTrue(Path(args[0][0]).is_absolute())
-            self.assertEqual(Path(args[0][0]).name, "powershell.exe")
+            self.assertEqual(Path(args[0][0]), self.root / "System32/WindowsPowerShell/v1.0/powershell.exe")
             self.assertEqual(kwargs["env"]["GRIN_TITLE"], "a b")
             self.assertEqual(kwargs["env"]["GRIN_TEXT"], "c d")
 
     def test_resolve_empty_home(self):
-        for name in ("GRIN Watch Renders.lua", "GRIN Import Markers.lua"):
-            script = Path(windows.__file__).parent / "resolve" / name
-            self.assertIn('if not home or home == "" then', script.read_text(encoding="utf-8"))
+        lua = next((path for name in ("lua", "lua5.4", "lua5.3", "lua5.2", "lua5.1", "luajit")
+                    if (path := shutil.which(name))), None)
+        fusion = Path(os.environ.get("ProgramFiles", "")) / "Blackmagic Design/DaVinci Resolve/fuscript.exe"
+        if not lua and not fusion.is_file():
+            self.skipTest("Lua unavailable")
+        command = [lua] if lua else [str(fusion), "-l", "lua"]
+        result = subprocess.run([*command, "tests/resolve_home.lua"], cwd=Path(__file__).resolve().parents[1],
+                                capture_output=True, timeout=15)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn(b"HOME OK", result.stdout, result.stderr)

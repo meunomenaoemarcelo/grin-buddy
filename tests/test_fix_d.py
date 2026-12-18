@@ -1,5 +1,6 @@
 """Regression tests for cartridge validation and window interactions."""
 import os
+from tkhelp import new_tk
 from pathlib import Path
 from contextlib import ExitStack
 from tempfile import TemporaryDirectory
@@ -27,7 +28,10 @@ class WindowTests(unittest.TestCase):
     def test_mixed_network_path_in_cartridge(self):
         file = cartridge.create(self.project)
         data = store.read(file)
-        for path in (r"/\host\share", r"\/host\share", r"//host/share", r"\\host\share"):
+        paths = ["//host/share"]
+        if os.name == "nt":
+            paths.extend([r"/\host\share", r"\/host\share", r"\\host\share"])
+        for path in paths:
             store.write(file, data | {"folder": path})
             with self.assertRaisesRegex(ValueError, "Network"):
                 cartridge.create(file)
@@ -36,7 +40,7 @@ class WindowTests(unittest.TestCase):
 
     def test_load_checks_network_path_before_resolving(self):
         with patch.object(Path, "resolve") as resolve, self.assertRaises(ValueError):
-            cli.cmd_load(Mock(path=r"/\host\share"))
+            cli.cmd_load(Mock(path="//host/share"))
         resolve.assert_not_called()
 
     def test_unicode_project(self):
@@ -56,14 +60,22 @@ class WindowTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 cartridge.validate(data | {"decisions": [decision]})
 
+    def test_disable_hotkey_and_watch_future_folder(self):
+        folder = self.base / "future"
+        cli.setting("hotkey", "")
+        cli.setting("export_folders", str(folder))
+        self.assertEqual(store.config()["hotkey"], "")
+        self.assertEqual(store.config()["export_folders"], [str(folder)])
+        self.assertFalse(folder.exists())
+
     def test_bad_settings(self):
-        for key, value in (("hotkey", "ctrl+alt+\xdf"), ("export_folders", str(self.base) + r"|/\host\share")):
+        for key, value in (("hotkey", "ctrl+alt+\xdf"), ("export_folders", str(self.base) + "|//host/share")):
             with self.assertRaises(ValueError):
                 cli.setting(key, value)
         self.assertFalse((self.base / "config.json").exists())
 
     def test_disk_usage_ignores_unc(self):
-        store.configure(export_folders=[r"/\host\share", 123])
+        store.configure(export_folders=["//host/share", 123])
         self.w.jobs, self.w.questions, self.w.rows = [], [], []
         with patch("grin.ui.rows.shutil.disk_usage") as usage:
             usage.return_value.free = 10**14
@@ -138,6 +150,19 @@ class WindowTests(unittest.TestCase):
             w.mode = "eject"
             self.assertEqual(w.face(), first)
             self.assertEqual(w.face(), frog.lines("ask"))
+
+    @unittest.skipUnless(os.name == "nt", "Windows monitor API")
+    def test_real_monitor_fallback(self):
+        root = new_tk(self)
+        self.addCleanup(root.destroy)
+        root.overrideredirect(True)
+        root.attributes("-alpha", 0)
+        self.w.root, self.w.moved = root, False
+        self.w.place = dict(x=-1000000, bottom=800)
+        self.w.size(400, 300)
+        root.update()
+        self.assertEqual((root.winfo_x(), root.winfo_y()),
+                         (root.winfo_screenwidth() - 424, root.winfo_screenheight() - 364))
 
     def test_disconnected_monitor(self):
         w = self.w

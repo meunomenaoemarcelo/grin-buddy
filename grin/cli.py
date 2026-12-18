@@ -56,7 +56,7 @@ def parser():
 
 
 def setting(key, value):
-    from grin import i18n, store, watch, windows
+    from grin import i18n, safety, store, windows
     default = store.DEFAULTS.get(key)
     if default is None:
         raise ValueError("Settings: " + ", ".join(store.DEFAULTS))
@@ -66,9 +66,9 @@ def setting(key, value):
         value = value.lower() in ("on", "true")
     elif isinstance(default, list):
         value = [v for v in value.split("|") if v]
-    if key == "hotkey":
+    if key == "hotkey" and value != "":
         windows.parse_hotkey(value)
-    if key == "export_folders" and not all(map(watch.local_folder, value)):
+    if key == "export_folders" and any(safety.network_path(v) or "\0" in v for v in value):
         raise ValueError(i18n.t("bad_folder"))
     store.configure(**{key: value})
 

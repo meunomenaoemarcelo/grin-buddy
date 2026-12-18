@@ -14,16 +14,18 @@ BIDI = re.compile("[\u202a-\u202e\u2066-\u2069]")
 
 
 def network_path(value):
-    """True for anything that could reach another machine: UNC, \\\\?\\ and \\\\.\\ forms, //host, with any mix of slashes."""
+    """Reject non-strings, literal // prefixes and Windows UNC or device syntax on Windows.
+
+    This syntax check cannot detect mapped drives, remote mounts or links to remote storage.
+    """
     if not isinstance(value, str):
         return True
-    text = value.replace("/", "\\")
-    if text.startswith("\\\\"):
+    if sys.platform != "win32":
+        return value.startswith("//")
+    if value.replace("/", "\\").startswith("\\\\"):
         return True
-    if sys.platform == "win32":
-        drive = PureWindowsPath(value).drive
-        return bool(drive) and not re.fullmatch(r"[A-Za-z]:", drive)
-    return value.startswith("//")
+    drive = PureWindowsPath(value).drive
+    return bool(drive) and not re.fullmatch(r"[A-Za-z]:", drive)
 
 
 def plain(text, limit=None):
@@ -43,38 +45,45 @@ def no_controls(text):
 
 
 def find_program(name):
-    """Absolute path to a program found on PATH, never in the current folder. None if missing.
+    """Return an absolute executable path or None. Only bare names search PATH, skipping
+    the current folder. Explicit paths may point there. Network syntax is rejected,
+    but links, mounts and mapped drives may still lead to remote storage.
 
     On Windows, CreateProcess and shutil.which look in the current folder first, so a planted ffmpeg.bat
     or ffprobe.exe there would run instead of the real one. Batch files are refused because cmd.exe
     re-parses their arguments.
     """
     path = Path(name)
-    if network_path(str(path)) or not path.name:
+    if network_path(str(name)) or not path.name:
         return None
-    if path.is_absolute():
-        candidates = [path]
-    elif path.name == str(name):
+    if path.name == str(name):
         candidates = _on_path(path)
     else:
-        return None
+        path = path.absolute()
+        if network_path(str(path)):
+            return None
+        candidates = _program_names(path)
     for candidate in candidates:
-        if sys.platform == "win32" and candidate.suffix.lower() not in {".exe", ".com"}:
-            continue
         if candidate.is_file() and os.access(candidate, os.X_OK):
             return str(candidate)
     return None
 
 
+def _program_names(path):
+    if sys.platform != "win32" or path.suffix.lower() in {".exe", ".com"}:
+        return [path]
+    if path.suffix.lower() in {".cmd", ".bat"}:
+        return []
+    return [Path(str(path) + ext) for ext in (".exe", ".com")]
+
+
 def _on_path(name):
-    names = [name]
-    if sys.platform == "win32" and name.suffix.lower() not in {".exe", ".com"}:
-        if name.suffix.lower() in {".cmd", ".bat"}:
-            return
-        names = [str(name) + ext for ext in (".exe", ".com")]
-    for entry in os.environ.get("PATH", "").split(os.pathsep):
-        folder = Path(entry.strip('"'))
-        if not folder.is_absolute() or network_path(str(folder)):
+    names = _program_names(name)
+    for entry in os.get_exec_path():
+        if sys.platform == "win32":
+            entry = entry.strip('"')
+        folder = Path(entry)
+        if not folder.is_absolute() or network_path(entry):
             continue
         try:
             if folder.samefile(Path.cwd()):
