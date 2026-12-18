@@ -30,13 +30,13 @@ If the release includes `SHA256SUMS`, download it alongside the ZIP. Before extr
 
 ```powershell
 Get-FileHash .\GRIN-windows.zip -Algorithm SHA256
-gh attestation verify GRIN-windows.zip --repo meunomenaoemarcelo/grin-buddy
+gh attestation verify GRIN-windows.zip --repo meunomenaoemarcelo/grin-buddy --source-ref refs/tags/v0.2.2
 ```
 
 **With Python.** You need [Python 3.10 or newer](https://www.python.org/downloads/). In a terminal:
 
 ```
-pip install "grin-buddy[voice] @ https://github.com/meunomenaoemarcelo/grin-buddy/archive/refs/tags/v0.2.2.zip#sha256=09749d3948f088298dec6fea6325d016311942b955c473103e5e031d2c7b5ee0"
+pip install "grin-buddy[voice] @ https://github.com/meunomenaoemarcelo/grin-buddy/archive/refs/tags/v0.2.2.zip"
 grin
 ```
 

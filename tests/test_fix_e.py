@@ -2,6 +2,7 @@ import io
 import json
 from pathlib import Path
 import tempfile
+import re
 import unittest
 from unittest import mock
 
@@ -50,5 +51,8 @@ class ReleaseFixes(unittest.TestCase):
     def test_installation_verification_in_both_languages(self):
         for name in ("README.md", "README.pt-BR.md"):
             text = (ROOT / name).read_text(encoding="utf8")
-            self.assertRegex(text, r'\.zip#sha256=[a-f0-9]{64}"')
+            # GitHub's tag archives are not byte-stable, so a pinned hash breaks installs (it did in 0.2.2).
+            self.assertNotRegex(text, r'\.zip#sha256=')
+            version = re.search(r'__version__ = "([^"]+)"', (ROOT / "grin/__init__.py").read_text(encoding="utf8"))[1]
+            self.assertIn(f"archive/refs/tags/v{version}.zip", text)
             self.assertIn("gh attestation verify GRIN-windows.zip", text)
