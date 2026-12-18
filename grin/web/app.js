@@ -137,6 +137,8 @@ function show(s) {
   $('wait').hidden = !busy
   $('form').hidden = !editable
   $('saved').hidden = s.state !== 'saved'
+  $('pending-frames').hidden = !s.pending_frames
+  if (s.pending_frames) $('pending-frames').textContent = text.pending_frames.replace('{count}', s.pending_frames)
   $('notes').hidden = busy
   if (busy) {
     $('heading').textContent = text[s.state]

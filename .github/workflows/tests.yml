@@ -31,7 +31,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: ${{ matrix.python }}
-      - run: pip install .
+      - run: pip install . PyYAML
       - name: Import the installed package, not the checkout
         working-directory: ${{ runner.temp }}
         run: >
@@ -40,7 +40,12 @@ jobs:
           assert 'site-packages' in grin.__file__, grin.__file__; print(grin.__version__)"
       - if: runner.os == 'Linux'
         run: |
-          sudo apt-get update && sudo apt-get install -y xvfb ffmpeg
+          sudo apt-get update && sudo apt-get install -y xvfb ffmpeg lua5.4
           xvfb-run -a python -m unittest discover tests
       - if: runner.os != 'Linux'
         run: python -m unittest discover tests
+      - name: Verify Windows release wheels and hashes
+        if: runner.os == 'Windows' && matrix.python == '3.13'
+        run: >
+          python -m pip download --python-version 3.12 --only-binary=:all:
+          --require-hashes -r packaging/requirements-build.txt --dest "${{ runner.temp }}/wheels"

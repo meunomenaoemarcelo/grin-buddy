@@ -165,6 +165,15 @@ class Markers(Base):
             with self.assertRaises(ValueError, msg=bad):
                 markers.start_frames(bad, 24)
 
+    def test_only_edl_wraps_at_midnight(self):
+        notes = [dict(t=86401, text="day two", by="typed")]
+        markers.export(self.dir, dict(video=str(self.dir / "a.mp4"), video_name="a.mp4", fps=24, start="00:00:00:00",
+                                      width=1920, height=1080, duration=86402, notes=notes))
+        with (self.dir / "markers.csv").open(encoding="utf8") as f:
+            self.assertEqual(next(csv.DictReader(f))["timecode"], "24:00:01:00")
+        self.assertIn("00:00:01:00 00:00:01:01", (self.dir / "markers-resolve.edl").read_text())
+        self.assertIn("23:59:59:23 00:00:00:00", markers.edl([dict(t=0, text="end")], 24, "23:59:59:23"))
+
     def test_every_format(self):
         notes = [dict(t=2.0, text="=SUM(1) | depois", by="typed"), dict(t=1.5, text="céu <claro> & frio", by="voice")]
         out = self.dir / "r"

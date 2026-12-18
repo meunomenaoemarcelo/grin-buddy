@@ -184,6 +184,8 @@ WEB = {
     "again": ("Review again", "Revisar de novo"), "remove": ("Remove", "Remover"),
     "none": ("No notes yet.", "Nenhuma nota ainda."),
     "saved": ("Markers saved", "Marcadores salvos"),
+    "pending_frames": ("Missing frames: {count}. Click “Save markers” again to retry.",
+                       "Imagens pendentes: {count}. Clique em “Salvar marcadores” para tentar de novo."),
     "premiere": ("Premiere: File > Import > markers-premiere.xml. It opens a sequence with your video and the markers.",
                  "Premiere: Arquivo > Importar > markers-premiere.xml. Abre uma sequência com o vídeo e os marcadores."),
     "resolve": ("Resolve: Right-click the timeline in the Media Pool > Timelines > Import > Timeline Markers from EDL.",

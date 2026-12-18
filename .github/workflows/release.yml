@@ -56,16 +56,46 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: windows
-      - run: sha256sum GRIN-windows.zip > SHA256SUMS
       - uses: actions/attest@v4
         with:
           subject-path: GRIN-windows.zip
           create-storage-record: false
-      - run: gh release upload "$RELEASE_TAG" GRIN-windows.zip SHA256SUMS
+      - name: Verify existing assets and upload missing files
+        shell: python -I {0}
         env:
+          RELEASE_ID: ${{ github.event.release.id }}
           RELEASE_TAG: ${{ github.event.release.tag_name }}
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
+        run: |
+          import hashlib
+          import json
+          import os
+          from pathlib import Path
+          import subprocess
+
+          def digest(name):
+              sha = hashlib.sha256()
+              with open(name, "rb") as stream:
+                  for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+                      sha.update(chunk)
+              return sha.hexdigest()
+
+          archive = "GRIN-windows.zip"
+          checksum = digest(archive)
+          Path("SHA256SUMS").write_bytes(f"{checksum}  {archive}\n".encode("ascii"))
+          expected = {archive: checksum, "SHA256SUMS": digest("SHA256SUMS")}
+          endpoint = f"repos/{os.environ['GH_REPO']}/releases/{os.environ['RELEASE_ID']}/assets"
+          pages = json.loads(subprocess.check_output(["gh", "api", endpoint, "--paginate", "--slurp"]))
+          existing = {asset["name"]: asset for page in pages for asset in page}
+          missing = []
+          for name, sha in expected.items():
+              if name not in existing:
+                  missing.append(name)
+              elif existing[name].get("digest") != "sha256:" + sha:
+                  raise SystemExit(f"Missing or mismatched SHA-256 for {name}")
+          if missing:
+              subprocess.run(["gh", "release", "upload", "--", os.environ["RELEASE_TAG"], *missing], check=True)
   site:
     needs: publish
     if: github.event_name == 'release' && !github.event.release.prerelease
