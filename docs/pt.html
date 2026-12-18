@@ -37,13 +37,16 @@ footer{border-top:1px solid var(--line);padding-top:24px;color:var(--soft);font-
 .release ul{padding-left:1.2em;max-width:65ch;margin:14px 0 20px}
 .release li+li{margin-top:8px}.release li::marker{color:var(--green)}
 .links{display:flex;gap:8px 24px;flex-wrap:wrap}
+.badge{display:inline-block;margin:0 0 12px;padding:2px 10px;border:1px solid var(--amber);color:var(--amber);font-size:14px}
+.skip{position:absolute;left:-9999px}.skip:focus{left:24px;top:8px;padding:8px 12px;background:var(--bg)}
 @media(max-width:740px){.release:has(video){grid-template-columns:minmax(0,1fr);gap:24px}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}</style>
 </head>
 <body>
+<a class="skip" href="#main">Pular para o conteúdo</a>
 <div class="page">
 <nav><a href="#releases">Novidades</a><a href="./" lang="en" hreflang="en">English</a><a href="https://github.com/meunomenaoemarcelo/grin-buddy">GitHub</a></nav>
-<main>
+<main id="main">
 <div class="hero">
 <div>
 <pre class="frog" aria-hidden="true">  (o)_(o)
@@ -81,7 +84,7 @@ codex mcp add grin -- grin mcp</pre>
 <tr><td>Premiere</td><td class="soft">Marcadores por XML em uma nova sequência e pasta vigiada testados no Premiere Pro 2022.</td></tr>
 </table><p style="margin-top:20px">Testou? <a href="https://github.com/meunomenaoemarcelo/grin-buddy/issues">Me conta o que quebrou</a>.</p></section>
 <section><h2>O que ele não faz</h2><p>O GRIN não apaga, move nem muda os seus arquivos, e não envia nada para lugar nenhum. O modelo de voz é baixado uma vez. Uma IA que você conectar consegue ler as suas notas e pode enviá-las para a empresa dela. E nada pisca.</p></section>
-<section id="releases"><h2>Novidades</h2>
+<section id="releases" aria-labelledby="releases-h"><h2 id="releases-h">Novidades</h2>
 <article class="release" id="v0.2.2"><div>
 <time datetime="2026-12-17">17/12/2026</time><h3>GRIN v0.2.2</h3>
 <ul class="soft"><li>Correções de segurança de uma auditoria completa (35 problemas): cartuchos .grin forjados não acessam mais pastas de rede, e o GRIN nunca roda um programa plantado na pasta atual.</li><li>IAs mais seguras: o texto dos agentes é limpo antes de outros lerem, respostas forjadas são recusadas e entrada ruim no MCP não derruba mais o servidor.</li><li>Revisão corrigida: marcadores não se atrasam com FPS incomum, uma falha ao salvar não trava mais a revisão, e o XML do Premiere e o EDL do Resolve saem sempre válidos.</li><li>Downloads verificáveis: cada release do Windows agora tem SHA256SUMS e atestado de build do GitHub.</li></ul>
@@ -107,12 +110,14 @@ codex mcp add grin -- grin mcp</pre>
 <time datetime="2026-12-17">17/12/2026</time><h3>GRIN v0.1.1</h3>
 <ul class="soft"><li>No Windows, descompacte o GRIN e abra sem instalar Python.</li><li>O GRIN avisa se o atalho de teclado estiver indisponível.</li></ul>
 <div class="links"><a href="https://github.com/meunomenaoemarcelo/grin-buddy/releases/tag/v0.1.1">Notas da versão</a>
-<a href="https://github.com/meunomenaoemarcelo/grin-buddy/releases/download/v0.1.1/GRIN-windows.zip">ZIP para Windows ↓</a></div></div></article>
+<a href="https://github.com/meunomenaoemarcelo/grin-buddy/releases/download/v0.1.1/GRIN-windows.zip">ZIP para Windows ↓</a></div></div><video controls playsinline preload="none" poster="media/grin-v0.1.1-pt.jpg"
+ aria-label="Novidades do GRIN v0.1.1" width="720" height="1280" src="media/grin-v0.1.1-pt.mp4"></video></article>
 <article class="release" id="v0.1.0"><div>
 <time datetime="2026-12-17">17/12/2026</time><h3>GRIN v0.1.0</h3>
 <ul class="soft"><li>A primeira versão pública acompanha exports e lembra onde você parou.</li><li>Transforme notas de voz em marcadores na timeline e compartilhe as notas com sua IA.</li></ul>
 <div class="links"><a href="https://github.com/meunomenaoemarcelo/grin-buddy/releases/tag/v0.1.0">Notas da versão</a>
-<a href="https://github.com/meunomenaoemarcelo/grin-buddy/archive/refs/tags/v0.1.0.zip">Código-fonte em ZIP ↓</a></div></div></article>
+<a href="https://github.com/meunomenaoemarcelo/grin-buddy/archive/refs/tags/v0.1.0.zip">Código-fonte em ZIP ↓</a></div></div><video controls playsinline preload="none" poster="media/grin-v0.1.0-pt.jpg"
+ aria-label="Novidades do GRIN v0.1.0" width="720" height="1280" src="media/grin-v0.1.0-pt.mp4"></video></article>
 </section>
 </main>
 <footer><p>Feito por <a href="https://github.com/meunomenaoemarcelo">meunomenaoemarcelo</a> com Claude e Codex. <a href="https://github.com/meunomenaoemarcelo/grin-buddy/blob/main/LICENSE">Licença MIT</a>. Sem vínculo com Adobe, Blackmagic Design, Anthropic ou OpenAI.</p></footer>

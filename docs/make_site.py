@@ -1,15 +1,32 @@
-"""Writes index.html (en) and pt.html from one template: python docs/make_site.py"""
+"""Writes index.html (en) and pt.html from one template: python docs/make_site.py
+
+Release films are picked up from docs/media/grin-<tag>-<lang>.mp4 (poster: same
+name with .jpg). The preview film for the unreleased build lives in the same
+folder and gets its own section, never a release card or a download link.
+"""
 from html import escape
 import json
 from pathlib import Path
+import re
 import sys
 
 ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT.parent))
 from grin.i18n import LANGUAGES, RELEASE_UI
 
-releases = json.loads((ROOT / "releases.json").read_text("utf8"))
 R = "https://github.com/meunomenaoemarcelo/grin-buddy"
+# The development build shown apart from the releases. It has no tag, no
+# release notes and no download on GitHub, so the page links to none of them.
+PREVIEW = dict(tag="v0.3.0.dev1", en=[
+    "Review history: /history resolves or reopens notes across cuts of the same project.",
+    "Preflight: grin preflight uses your local FFmpeg to flag possible black frames, silence and frozen picture. Check each passage by eye and ear.",
+    "A short /tour for people who open GRIN for the first time.",
+    "Premiere and Resolve scripts that add markers only after you confirm. They still need testing in the editors."],
+ pt=[
+    "Histórico de revisões: /history resolve ou reabre notas entre cortes do mesmo projeto.",
+    "Checagem antes da entrega: grin preflight usa o FFmpeg do seu computador para apontar possíveis quadros pretos, silêncios e imagem congelada. Confira cada trecho no olho e no ouvido.",
+    "Um /tour curto para quem abre o GRIN pela primeira vez.",
+    "Scripts do Premiere e do Resolve que só adicionam marcadores depois que você confirma. Eles ainda precisam ser testados nos editores."])
 CSS = """:root{color-scheme:dark;--bg:#0c1110;--field:#17211e;--line:#364c43;--text:#e6eee9;--soft:#a9bbb2;--green:#79dfa4;--amber:#ffcc78}
 *{box-sizing:border-box}html{scroll-behavior:smooth}
 body{margin:0;background:var(--bg);color:var(--text);font:17px/1.65 "Cascadia Mono",ui-monospace,Consolas,Menlo,"DejaVu Sans Mono",monospace}
@@ -38,6 +55,8 @@ footer{border-top:1px solid var(--line);padding-top:24px;color:var(--soft);font-
 .release ul{padding-left:1.2em;max-width:65ch;margin:14px 0 20px}
 .release li+li{margin-top:8px}.release li::marker{color:var(--green)}
 .links{display:flex;gap:8px 24px;flex-wrap:wrap}
+.badge{display:inline-block;margin:0 0 12px;padding:2px 10px;border:1px solid var(--amber);color:var(--amber);font-size:14px}
+.skip{position:absolute;left:-9999px}.skip:focus{left:24px;top:8px;padding:8px 12px;background:var(--bg)}
 @media(max-width:740px){.release:has(video){grid-template-columns:minmax(0,1fr);gap:24px}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}"""
 EN = dict(lang="en", other="pt.html", other_name="Português", other_lang="pt-BR", video="en", title="GRIN: the desktop frog for video editors and AI agents",
@@ -56,7 +75,10 @@ EN = dict(lang="en", other="pt.html", other_name="Português", other_lang="pt-BR
  honest="What we tested", rows=[("Windows 11", "This is where GRIN was made."), ("macOS and Linux", "Written to work there, but nobody has tried it yet."),
  ("DaVinci Resolve", "Tested EDL markers and folder monitoring in Free 21.1.1. Lua scripts lack file access there."), ("Premiere", "Tested XML markers in a new sequence and folder monitoring in Premiere Pro 2022.")],
  tell=f'Tried it? <a href="{R}/issues">Tell me what broke</a>.', never="What it will not do", never_p="GRIN does not delete, move or change your files, and it sends nothing anywhere. The speech model is downloaded once. An AI agent you connect can read your notes and may send them to its own company. And nothing blinks.",
- foot=f'Made by <a href="https://github.com/meunomenaoemarcelo">meunomenaoemarcelo</a> with Claude and Codex. <a href="{R}/blob/main/LICENSE">MIT license</a>. Not affiliated with Adobe, Blackmagic Design, Anthropic or OpenAI.', readme=R + "#readme")
+ foot=f'Made by <a href="https://github.com/meunomenaoemarcelo">meunomenaoemarcelo</a> with Claude and Codex. <a href="{R}/blob/main/LICENSE">MIT license</a>. Not affiliated with Adobe, Blackmagic Design, Anthropic or OpenAI.', readme=R + "#readme",
+ skip="Skip to content", preview_nav="Preview", preview_h="In development: {}", preview_badge="Not released",
+ preview_p="These features are not in any release yet. The downloads on this page do not include them, and this preview has no download.",
+ preview_video="Preview of GRIN {}, not released")
 PT = dict(lang="pt-BR", other="./", other_name="English", other_lang="en", video="pt", title="GRIN: o sapinho que ajuda editores de vídeo e IAs",
  desc="Um sapinho grátis e open source que vigia seus exports, lembra onde você parou e transforma a sua fala em marcadores na timeline.",
  h1="O sapinho que ajuda quem edita vídeo e as suas IAs",
@@ -73,10 +95,27 @@ PT = dict(lang="pt-BR", other="./", other_name="English", other_lang="en", video
  honest="O que testamos", rows=[("Windows 11", "É onde o GRIN foi feito."), ("macOS e Linux", "Escrito para funcionar lá, mas ninguém testou ainda."),
  ("DaVinci Resolve", "EDL e pasta vigiada testados na versão gratuita 21.1.1. Os scripts Lua não têm acesso a arquivos nessa versão."), ("Premiere", "Marcadores por XML em uma nova sequência e pasta vigiada testados no Premiere Pro 2022.")],
  tell=f'Testou? <a href="{R}/issues">Me conta o que quebrou</a>.', never="O que ele não faz", never_p="O GRIN não apaga, move nem muda os seus arquivos, e não envia nada para lugar nenhum. O modelo de voz é baixado uma vez. Uma IA que você conectar consegue ler as suas notas e pode enviá-las para a empresa dela. E nada pisca.",
- foot=f'Feito por <a href="https://github.com/meunomenaoemarcelo">meunomenaoemarcelo</a> com Claude e Codex. <a href="{R}/blob/main/LICENSE">Licença MIT</a>. Sem vínculo com Adobe, Blackmagic Design, Anthropic ou OpenAI.', readme=R + "/blob/main/README.pt-BR.md")
+ foot=f'Feito por <a href="https://github.com/meunomenaoemarcelo">meunomenaoemarcelo</a> com Claude e Codex. <a href="{R}/blob/main/LICENSE">Licença MIT</a>. Sem vínculo com Adobe, Blackmagic Design, Anthropic ou OpenAI.', readme=R + "/blob/main/README.pt-BR.md",
+ skip="Pular para o conteúdo", preview_nav="Prévia", preview_h="Em desenvolvimento: {}", preview_badge="Ainda não lançado",
+ preview_p="Estes recursos ainda não estão em nenhuma versão. Os downloads desta página não os incluem, e esta prévia não tem download.",
+ preview_video="Prévia do GRIN {}, ainda não lançado")
 
 
-def card(r, lang, ui):
+def film(root, tag, lang, label):
+    """The film for one tag and language, or "" when its mp4 is missing.
+
+    The poster is optional, so a missing jpg never becomes a broken link.
+    Films never autoplay and load nothing until the person presses play.
+    """
+    base = f"media/grin-{tag}-{lang}"
+    if not (root / f"{base}.mp4").is_file():
+        return ""
+    poster = f' poster="{base}.jpg"' if (root / f"{base}.jpg").is_file() else ""
+    return f"""<video controls playsinline preload="none"{poster}
+ aria-label="{escape(label)}" width="720" height="1280" src="{base}.mp4"></video>"""
+
+
+def card(r, lang, ui, root=ROOT):
     tag = r["tag"]
     date = r["date"][:10]
     shown = "/".join(date.split("-")[::-1]) if lang == "pt" else date
@@ -84,11 +123,7 @@ def card(r, lang, ui):
     download = (f"{R}/releases/download/{tag}/GRIN-windows.zip" if r["windows"]
                 else f"{R}/archive/refs/tags/{tag}.zip")
     label = ui["windows" if r["windows"] else "source"]
-    base = f"media/grin-{tag}-{lang}"
-    video = ""
-    if all((ROOT / (base + ext)).is_file() for ext in (".mp4", ".jpg")):
-        video = f"""<video controls playsinline preload="none" poster="{base}.jpg"
- aria-label="{ui['video'].format(tag)}" width="720" height="1280" src="{base}.mp4"></video>"""
+    video = film(root, tag, lang, ui["video"].format(tag))
     title = escape(r["title"])
     if tag not in title:
         title = title.replace(tag[1:], tag) if tag[1:] in title else f"{title} · {tag}"
@@ -99,10 +134,36 @@ def card(r, lang, ui):
 <a href="{download}">{label} ↓</a></div></div>{video}</article>"""
 
 
-def page(d):
+def version(tag):
+    """(0, 3, 0) for v0.3.0 and v0.3.0.dev1; None for anything else."""
+    found = re.fullmatch(r"v(\d+)\.(\d+)\.(\d+)(?:\.dev\d+)?", tag)
+    return tuple(map(int, found.groups())) if found else None
+
+
+def preview(d, releases, root=ROOT):
+    """The unreleased build: shown only with its film, and only until a release
+    of the same version or a newer one is published."""
+    lang, tag = d["video"], PREVIEW["tag"]
+    video = film(root, tag, lang, d["preview_video"].format(tag[1:]))
+    base = version(tag)
+    if not video or any((version(r["tag"]) or (0,)) >= base for r in releases):
+        return ""
+    changes = "".join(f"<li>{escape(s)}</li>" for s in PREVIEW[lang])
+    return f"""<section id="preview" aria-labelledby="preview-h"><h2 id="preview-h">{d['preview_h'].format(tag[1:])}</h2>
+<article class="release"><div>
+<p class="badge">{d['preview_badge']}</p>
+<p>{d['preview_p']}</p>
+<ul class="soft">{changes}</ul></div>{video}</article>
+</section>
+"""
+
+
+def page(d, releases, root=ROOT):
     lang = d["video"]
     ui = {k: pair[LANGUAGES.index(lang)] for k, pair in RELEASE_UI.items()}
-    cards = "\n".join(card(r, lang, ui) for r in releases)
+    cards = "\n".join(card(r, lang, ui, root) for r in releases)
+    early = preview(d, releases, root)
+    early_nav = f'<a href="#preview">{d["preview_nav"]}</a>' if early else ""
     items = "\n".join(f"<div><h3>{a}</h3><p class=\"soft\">{b}</p></div>" for a, b in d["items"])
     rows = "\n".join(f"<tr><td>{a}</td><td class=\"soft\">{b}</td></tr>" for a, b in d["rows"])
     site = "https://meunomenaoemarcelo.github.io/grin-buddy/"
@@ -120,9 +181,10 @@ def page(d):
 <style>{CSS}</style>
 </head>
 <body>
+<a class="skip" href="#main">{d['skip']}</a>
 <div class="page">
-<nav><a href="#releases">{ui['heading']}</a><a href="{d['other']}" lang="{d['other_lang']}" hreflang="{d['other_lang']}">{d['other_name']}</a><a href="{R}">GitHub</a></nav>
-<main>
+<nav><a href="#releases">{ui['heading']}</a>{early_nav}<a href="{d['other']}" lang="{d['other_lang']}" hreflang="{d['other_lang']}">{d['other_name']}</a><a href="{R}">GitHub</a></nav>
+<main id="main">
 <div class="hero">
 <div>
 <pre class="frog" aria-hidden="true">  (o)_(o)
@@ -154,7 +216,7 @@ codex mcp add grin -- grin mcp</pre>
 {rows}
 </table><p style="margin-top:20px">{d['tell']}</p></section>
 <section><h2>{d['never']}</h2><p>{d['never_p']}</p></section>
-<section id="releases"><h2>{ui['heading']}</h2>
+{early}<section id="releases" aria-labelledby="releases-h"><h2 id="releases-h">{ui['heading']}</h2>
 {cards}
 </section>
 </main>
@@ -165,5 +227,16 @@ codex mcp add grin -- grin mcp</pre>
 """
 
 
-for name, d in (("index", EN), ("pt", PT)):
-    (Path(__file__).parent / f"{name}.html").write_text(page(d), "utf8", newline="\n")
+def build(root=ROOT):
+    """Both pages as {"index": html, "pt": html}, read from root/releases.json."""
+    releases = json.loads((root / "releases.json").read_text("utf8"))
+    return {name: page(d, releases, root) for name, d in (("index", EN), ("pt", PT))}
+
+
+def main(root=ROOT):
+    for name, html in build(root).items():
+        (root / f"{name}.html").write_text(html, "utf8", newline="\n")
+
+
+if __name__ == "__main__":
+    main()
