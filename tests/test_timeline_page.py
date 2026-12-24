@@ -32,6 +32,7 @@ class Page(Base):
             self.skipTest("needs Chrome")
         self.addCleanup(browser.close)
         self.page = browser.new_page(viewport=dict(width=1366, height=800))
+        self.page.set_default_timeout(10000)
         self.errors = []
         self.page.on("pageerror", lambda e: self.errors.append(str(e)))
         # The page's own rules block eval strings, so wait on what is drawn and saved, like a person would.
@@ -103,6 +104,66 @@ class Page(Base):
         page.click("#revert")
         page.wait_for_selector("#accept:visible")
         self.assertEqual(library.timeline(self.folder)["file"], str(self.video))
+
+    def test_speed_of_every_clip(self):
+        self.page.click(".track[data-f=V1] .clip >> nth=0")
+        self.page.keyboard.press("Control+a")
+        self.page.click("#tab-clip")
+        self.page.fill("#c-speed", "50")
+        self.page.keyboard.press("Enter")
+        for track in ("V1", "A1"):
+            self.until([(0, 192, "One"), (192, 192, "Two"), (384, 192, "Three")], track)
+
+    def test_a_short_fade_is_not_a_flash(self):
+        self.page.click(".track[data-f=V1] .clip >> nth=1")
+        self.page.click("#tab-clip")
+        self.page.fill("#c-vi", "0.04")
+        self.page.keyboard.press("Enter")
+        for _ in range(100):
+            clip = [c for c in (self.saved() or dict(clips=[]))["clips"] if c["title"] == "Two" and c["track"] == "V1"]
+            if clip and clip[0]["fadeIn"]:
+                break
+            self.page.wait_for_timeout(50)
+        self.assertEqual(clip[0]["fadeIn"], 10)
+
+    def saved(self):
+        return library.load(self.folder / "cuts" / f"{library.timeline(self.folder)['version']}.json")
+
+    def test_the_next_comment_survives_the_answer(self):
+        page = self.page
+        page.route("**/comment", lambda route: (page.wait_for_timeout(500), route.continue_()))
+        page.keyboard.press("m")
+        page.keyboard.type("First")
+        page.keyboard.press("Enter")
+        page.fill("#text", "Second")
+        page.wait_for_selector(".comment >> text=First")
+        self.assertEqual(page.input_value("#text"), "Second")
+
+    def test_the_last_change_survives_closing(self):
+        page = self.page
+        page.route("**/cut", lambda route: route.abort())    # a browser drops a big request while the page closes
+        x, y, _ = self.middle(1)
+        page.mouse.click(x, y)
+        page.keyboard.press("Shift+Delete")
+        page.wait_for_timeout(100)
+        page.reload()
+        page.unroute("**/cut")
+        self.until([(0, 96, "One"), (96, 96, "Three")])
+
+    def test_two_windows_and_one_comment(self):
+        page = self.page
+        page.keyboard.press("m")
+        page.keyboard.type("Before")
+        page.keyboard.press("Enter")
+        page.click(".comment >> text=Edit")
+        c = library.comments(self.folder)[0]
+        library.comment(self.folder, dict(id=c["id"], text="Other window", version=c["version"], revision=c["revision"]))
+        page.fill(".comment textarea", "Mine")
+        page.keyboard.press("Enter")
+        page.click("#notice >> text=Reload")
+        page.wait_for_selector("text=It now says: «Other window»")
+        self.assertEqual(page.input_value(".comment textarea"), "Mine")
+        self.assertEqual(library.comments(self.folder)[0]["text"], "Other window")
 
     def test_words_are_in_the_page(self):
         text = self.page.inner_text("body")

@@ -154,7 +154,7 @@ The times count from the first frame of the video, so export the whole timeline.
 - Sketch a cut with a mouse and Premiere's default keys: move, trim, razor, speed, volume, dissolves, text and placeholders.
 - Compare a new version with the current one (`Shift+V`), then accept or reject it. You can undo that.
 
-The Timeline plans the edit. It does not export a video: the next version still comes from your editor or your agent, which reads your comments and your cut with `grin timeline notes ID`. Videos the browser cannot play get a light copy inside GRIN's folder.
+The Timeline plans the edit. It does not export a video: the next version still comes from your editor or your agent, which reads your comments and your cut with `grin timeline notes ID`. Formats browsers often cannot play, and very heavy videos, get a light copy inside GRIN's folder.
 
 ## For AI agents
 

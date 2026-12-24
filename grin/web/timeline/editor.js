@@ -39,7 +39,9 @@ function sourceTime(t, v = tl) {
 function placeOf(t, v = tl) {
   const F = fpsOf(v), x = t * F, cs = v.cut.clips.filter(c => c.kind === "media" && c.track[0] === "V" && c.speed && !c.off).sort((a, b) => a.start - b.start);
   const c = cs.find(c => x >= c.source - 0.02 && x < c.source + c.dur * c.speed - 0.02) || cs.find(c => Math.abs(x - c.source - c.dur * c.speed) < 1.5 && x >= v.duration * F - 2);
-  return c ? (c.start + Math.max(0, x - c.source) / c.speed) / F : null;
+  if (c) return (c.start + Math.max(0, x - c.source) / c.speed) / F;
+  const still = v.cut.clips.find(c => c.kind === "media" && c.track[0] === "V" && !c.speed && !c.off && x >= c.source && x < c.source + 1);
+  return still ? (still.start + 0.5) / F : null;
 }
 
 // ---- History and saving. Each change keeps a full copy of the cut: simple, with no hidden state.
@@ -81,6 +83,7 @@ function saveCut(v) {
     try {
       const r = await api(`/api/video/${v.id}/cut`, cutBody(v));
       v.cut.rev = r.rev; if (v.dirty === n) v.dirty = 0;
+      localStorage.removeItem(cutKey(v));
       if (r.notice) notify(r.notice);
       saveState(); if (v.dirty) queueSave(v);
     } catch (e) {
@@ -92,8 +95,20 @@ function saveCut(v) {
     }
   });
 }
+// A browser drops a big request while the page closes, so the cut also stays in this browser until the server has it.
+const cutKey = v => `cut:${v.id}:${v.version}`;
+function recoverCut(v) {
+  const kept = JSON.parse(localStorage.getItem(cutKey(v)) || "null");
+  if (!kept) return;
+  localStorage.removeItem(cutKey(v));
+  if (kept.rev !== v.cut.rev) return;  // the server got it, or another window went on from there
+  v.cut.tracks = kept.tracks; v.cut.clips = kept.clips; queueSave(v); notify(tr("cut_back"));
+}
 addEventListener("pagehide", () => {
-  for (const v of [base, next]) if (v?.dirty && !v.locked) fetch(`/api/video/${v.id}/cut`, { method: "POST", keepalive: true, headers: { "X-Grin-Key": KEY }, body: JSON.stringify(cutBody(v)) }).catch(() => {});
+  for (const v of [base, next]) if (v?.dirty && !v.locked) {
+    try { localStorage.setItem(cutKey(v), JSON.stringify(cutBody(v))); } catch { /* no room: the request below may still work */ }
+    fetch(`/api/video/${v.id}/cut`, { method: "POST", keepalive: true, headers: { "X-Grin-Key": KEY }, body: JSON.stringify(cutBody(v)) }).catch(() => {});
+  }
 });
 
 // ---- Clip operations (no drawing). Valid inside change() or a drag.
@@ -260,10 +275,13 @@ function setSpeed(cs, v) {
   const N = sourceFrames();
   const ms = cs.filter(c => c.kind === "media"); if (!ms.length) return;
   change(() => {
-    const end = Math.max(...ms.map(endOf)), ids = new Set(ms.map(c => c.id)), oldDur = ms[0].dur;
     // A frozen clip has no speed: keep its length and return to what fits in the source.
-    ms.forEach(c => { const d = v && c.speed ? Math.max(1, Math.round(c.dur * c.speed / v)) : c.dur; c.speed = v; trimTail(c, v ? Math.min(d, Math.max(1, Math.floor((N - c.source) / v + 1e-6))) : d); });
-    ripple(end, ms[0].dur - oldDur, ids);
+    const fit = c => { const d = v && c.speed ? Math.max(1, Math.round(c.dur * c.speed / v)) : c.dur; c.speed = v; trimTail(c, v ? Math.min(d, Math.max(1, Math.floor((N - c.source) / v + 1e-6))) : d); };
+    // From the last to the first: what comes after each clip moves by what that clip grew or shrank.
+    for (const end of [...new Set(ms.map(endOf))].sort((a, b) => b - a)) {
+      const same = ms.filter(c => endOf(c) === end), was = same.map(c => c.dur); same.forEach(fit);
+      ripple(end, Math.max(...same.map((c, i) => c.dur - was[i])), new Set(same.map(c => c.id)));
+    }
   });
 }
 const cutPoints = () => [...new Set([0, ...seq().clips.flatMap(c => [c.start, endOf(c)])])].sort((a, b) => a - b);
@@ -322,14 +340,17 @@ const loudness = (c, q) => {  // clip volume with its fades
 const continuous = (a, b) => a && b && a.speed && a.speed === b.speed && Math.abs(a.source - a.start * a.speed - b.source + b.start * b.speed) < 0.6;
 let currentClip = null, rafId = 0, before = 0, seekTarget = null, shade = 0;
 
-const layer = (d, k) => { pairs.forEach(x => x.els.forEach(e => { e.classList.toggle("front", e === d.front); e.classList.toggle("behind", k && e === d.rear); if (e !== d.front) e.style.opacity = 1; })); };
+let blending = false;  // a dissolve is on screen
+const layer = (d, k) => { blending = !!k; pairs.forEach(x => x.els.forEach(e => { e.classList.toggle("front", e === d.front); e.classList.toggle("behind", k && e === d.rear); e.style.opacity = 1; })); };
 function black(v) { v = Math.round(v * 100) / 100; if (shade !== v) { shade = v; $("black").style.opacity = v; } }
 // A short gap holds the last frame, so the screen does not flick to black and back.
 function longGap(q) { const m = 0.4 * fps(), cs = seq().clips.filter(c => c.kind === "media" && c.track[0] === "V" && !c.off); const a = Math.max(0, ...cs.filter(c => endOf(c) <= q).map(endOf)), b = Math.min(Infinity, ...cs.filter(c => c.start > q).map(c => c.start)); return b - a >= m; }
+// Shorter than this, a fade from or to black would look like a flash.
+const calm = q => q >= 0.4 * fps() - 0.5 ? q : 0;
 function paint(q) {
   const c = topmost(q);
   if (!c) { if (longGap(q)) black(1); }
-  else { const x = q - c.start; black(1 - Math.min(c.fadeIn ? clamp(x / c.fadeIn, 0, 1) : 1, c.fadeOut ? clamp((c.dur - x) / c.fadeOut, 0, 1) : 1)); }
+  else { const x = q - c.start; const i = calm(c.fadeIn), o = calm(c.fadeOut); black(1 - Math.min(i ? clamp(x / i, 0, 1) : 1, o ? clamp((c.dur - x) / o, 0, 1) : 1)); }
   const ts = audible(seq(), "V").map(f => seq().clips.find(c => c.track === f.id && c.kind !== "media" && !c.off && q >= c.start && q < endOf(c))).filter(Boolean);
   const key = ts.map(c => c.id + c.note).join("|"), l = $("titles");
   if (l.dataset.k !== key) { l.dataset.k = key; l.replaceChildren(...ts.reverse().map(c => el("div", c.kind, c.note || (c.kind === "text" ? tr("text") : tr("insert_here"))))); }
@@ -338,7 +359,7 @@ function paint(q) {
 function sync() {
   const c = topmost(frameAt()); currentClip = c; layer(picture());
   if (c) {
-    const v = video, t = clamp(Math.max(0, sourceOf(c, pos, fps())), 0, Math.max(0, tl.duration - 0.02));
+    const v = video, t = clamp(Math.max(0, sourceOf(c, pos, fps())), 0, Math.max(0, tl.duration - 0.5 / fps()));
     seekTarget = t;
     if (!v.seeking && Math.abs(v.currentTime - t) > 0.0005) v.currentTime = t;
   }
@@ -415,7 +436,7 @@ function tick(now) {
   if (k) {
     const r = clamp(k.speed * rate || 1, 0.0625, 16); if (w.playbackRate !== r) w.playbackRate = r;
     if (k.speed) { if (w.paused && !w.ended) w.play().catch(playFailed); } else if (!w.paused) w.pause();
-    if (k.dissolve) { const a = clamp((q - k.start) / k.dissolve, 0, 1); w.style.opacity = a; if (a >= 1 && !d.rear.paused) { d.rear.pause(); layer(d); } }
+    if (blending) { const a = clamp((q - k.start) / k.dissolve, 0, 1); w.style.opacity = a; if (a >= 1 && !d.rear.paused) { d.rear.pause(); layer(d); } }
     else if (w.style.opacity !== "1") w.style.opacity = 1;
   }
   if (!k?.dissolve || q - k.start >= k.dissolve) { const p = nextChange(q, q + Math.ceil(2 * F * rate)); if (p) d.prepare(`${p.c.id}:${p.c.start}:${p.c.source}`, sourceOf(p.c, p.e / F, F)); }
@@ -713,13 +734,13 @@ function controls() {
     i.onkeydown = e => { if (e.key === "Enter") i.blur(); };
     const u = el("span", "", un); l.append(i, u); return l;
   };
-  const seg = q => Math.round(q / F * 100) / 100, toFrames = (x, k) => Math.min(k.dur, Math.round(x * F));
+  const seg = q => Math.round(q / F * 100) / 100, toFrames = (x, k) => Math.min(k.dur, Math.round(x * F)), toBlack = (x, k) => x ? calm(toFrames(Math.max(x, 0.4), k)) : 0;
   const it = [el("h2", "", s.length > 2 ? tr("n_clips", s.length) : media ? c.title : c.kind === "text" ? tr("on_screen") : c.title), el("p", "times", `${c.track}  ${tcq(c.start)} – ${tcq(endOf(c))}  ${tr("length")} ${tcq(c.dur)}`)];
   if (media) {
     it.push(field("c-speed", tr("p_speed"), Math.round((c.speed || 1) * 1000) / 10, "%", 10, 1000, 5, x => setSpeed(sel(), x / 100)));
     const b = el("button", "", tr("p_freeze")); b.id = "c-freeze"; b.setAttribute("aria-pressed", c.speed === 0); b.onclick = () => setSpeed(sel(), c.speed === 0 ? 1 : 0); it.push(b);
     if (a) it.push(field("c-db", tr("p_volume"), a.db, "dB", -60, 15, 1, x => change(() => sel().forEach(k => { if (k.track[0] === "A") k.db = x; }))), field("c-ai", tr("p_ain"), seg(a.fadeIn), "s", 0, 30, .1, x => change(() => sel().forEach(k => { if (k.track[0] === "A") k.fadeIn = toFrames(x, k); }))), field("c-ao", tr("p_aout"), seg(a.fadeOut), "s", 0, 30, .1, x => change(() => sel().forEach(k => { if (k.track[0] === "A") k.fadeOut = toFrames(x, k); }))));
-    if (v) it.push(field("c-dissolve", tr("p_dissolve"), seg(v.dissolve), "s", 0, 10, .1, x => change(() => sel().forEach(k => { if (k.track[0] === "V") k.dissolve = toFrames(x, k); }))), field("c-vi", tr("p_vin"), seg(v.fadeIn), "s", 0, 10, .1, x => change(() => sel().forEach(k => { if (k.track[0] === "V") k.fadeIn = toFrames(x, k); }))), field("c-vo", tr("p_vout"), seg(v.fadeOut), "s", 0, 10, .1, x => change(() => sel().forEach(k => { if (k.track[0] === "V") k.fadeOut = toFrames(x, k); }))));
+    if (v) it.push(field("c-dissolve", tr("p_dissolve"), seg(v.dissolve), "s", 0, 10, .1, x => change(() => sel().forEach(k => { if (k.track[0] === "V") k.dissolve = toFrames(x, k); }))), field("c-vi", tr("p_vin"), seg(v.fadeIn), "s", 0, 10, .1, x => change(() => sel().forEach(k => { if (k.track[0] === "V") k.fadeIn = toBlack(x, k); }))), field("c-vo", tr("p_vout"), seg(v.fadeOut), "s", 0, 10, .1, x => change(() => sel().forEach(k => { if (k.track[0] === "V") k.fadeOut = toBlack(x, k); }))));
   }
   const l = el("label", "field note", media ? tr("p_note") : c.kind === "text" ? tr("p_text") : tr("p_slot")), n = el("textarea"); n.id = "c-note"; n.rows = 3; n.maxLength = 1000; n.value = c.note;
   const id = c.id; n.onchange = () => change(() => { const x = seq().clips.find(x => x.id === id); if (x) x.note = n.value.trim(); }); n.onkeydown = e => { if (e.key === "Enter" && !e.shiftKey || e.key === "Escape") { e.preventDefault(); n.blur(); } };

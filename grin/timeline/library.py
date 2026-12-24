@@ -64,19 +64,32 @@ def every():
     return [d for d in sorted(home().iterdir()) if find(d.name)]
 
 
+def named(value):
+    """Versions and codes become file names, and any program can write these JSON files: no path gets through."""
+    if not isinstance(value, str) or not re.fullmatch(r"[A-Za-z0-9_-]{1,64}", value):
+        raise ValueError("name")
+    return value
+
+
 def timeline(folder):
-    return load(folder / "timeline.json")
+    tl = load(folder / "timeline.json")
+    named(tl["version"])
+    return tl
 
 
 def comments(folder):
     items = load(folder / "comments.json", [])
     if not isinstance(items, list) or any(not {"id", "t", "text", "state", "version"} <= set(c) for c in items):
         raise ValueError("comments.json")
+    for c in items:
+        named(c["id"]), named(c["version"])
     return items
 
 
 def candidate(folder, tl):
     new = load(folder / "candidate.json")
+    if new:
+        named(new["version"])
     return new if new and new["version"] != tl["version"] else None    # same as current: accepted, only the file is left
 
 
@@ -266,6 +279,9 @@ def _pick(items, tl, data):
         c = next((c for c in items if c["id"] == data["id"]), None)
         if not c:
             raise ValueError(say("s_no_comment"))
+        # The page says which text it was showing, so two windows do not silently replace each other.
+        if "revision" in data and data["revision"] != c.get("revision"):
+            raise Conflict(say("s_comment_changed"))
         return c, False
     # The page repeats the same key when it does not know whether a comment arrived.
     key = str(data.get("key") or uuid.uuid4().hex)[:40]

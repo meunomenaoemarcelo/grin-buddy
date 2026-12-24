@@ -100,7 +100,7 @@ function comment(c) {
     b(tr("not_yet"), () => update(c, { not_yet: true, t: thisOne ? c.t : place(c)?.t ?? sourceTime(pos), ...(thisOne && c.t_end ? { t_end: c.t_end } : {}) }));
   b(tr("edit"), () => {
     if (isDirty()) return notify(tr("edit_first"));
-    editing = { id: c.id, text: c.text }; draw();
+    editing = { id: c.id, text: c.text, revision: c.revision }; draw();
   });
   b(tr("remove"), () => removeComment(c));
   d.append(ac);
@@ -152,14 +152,19 @@ function draw() {
 
 async function update(c, data) {
   try {
-    const fresh = await api(`/api/video/${tl.id}/comment`, { id: c.id, version: tl.version, ...data });
+    const revision = ("text" in data && editing?.id === c.id ? editing : c).revision ?? null;
+    const fresh = await api(`/api/video/${tl.id}/comment`, { id: c.id, version: tl.version, revision, ...data });
     if ("text" in data || data.state === "deleted") { if (editing?.id === c.id) { editing = null; keepEdit(); } }
     const { notice, ...saved } = fresh;
     if (!saved.t_end) delete c.t_end;
     if (!saved.answer) delete c.answer;
     Object.assign(c, saved); notify(notice); draw();
     return true;
-  } catch (e) { notify(tr("not_saved", e.message)); return false; }
+  } catch (e) {
+    notify(tr("not_saved", e.message));
+    if (e.status === 409) { const b = el("button", "", tr("reload")); b.onclick = () => location.reload(); $("notice").append(b); }
+    return false;
+  }
 }
 
 async function removeComment(c) {
@@ -279,6 +284,7 @@ async function load(id, at) {
   $("videos").value = id;
   pairs.forEach((d, i) => { const v = [base, next][i]; d.load(v ? mediaUrl(id, v.version) : ""); });
   sounds.forEach(d => d.load(""));
+  for (const v of [base, next]) if (v) recoverCut(v);
   side = tl === next ? 1 : 0; pos = 0; showVersion(); versionBar(); fit(); loadStrip(); saveState();
   history.replaceState(null, "", `#${KEY}/${id}`);
   seek(at ? (placeOf(at) ?? 0) + 0.0005 : 0.5 / fps());
@@ -288,7 +294,10 @@ async function load(id, at) {
     notify(tr("draft_back") + (same ? "" : tr("draft_old")));
   }
   const ed = JSON.parse(localStorage.getItem("editing:" + id) || "null");
-  if (ed && tl.comments.some(c => c.id === ed.id)) { editing = ed; tab("notes"); notify(tr("edit_back")); }
+  if (ed && tl.comments.some(c => c.id === ed.id)) {
+    const c = tl.comments.find(c => c.id === ed.id), changed = (ed.revision ?? null) !== (c.revision ?? null);
+    editing = { ...ed, revision: c.revision }; tab("notes"); notify(changed ? tr("edit_old", c.text) : tr("edit_back"));
+  }
   controls();
   draw();
 }
@@ -304,8 +313,8 @@ function aimComment() {
   if (point !== null) return;
   end = null;
   if (io.a !== null && io.b !== null) {
-    const F = fps(), a = sourceTime((io.a + 0.0005 * F) / F), b = sourceTime((io.b - 1 + 0.0005 * F) / F) + 1 / F;
-    point = a; if (b > a + 0.02) end = Math.min(b, tl.duration);
+    const F = fps(), a = sourceTime((io.a + 0.5) / F), b = sourceTime((io.b - 0.5) / F);
+    point = a; if (b > a + 0.015) end = b;  // the last frame of the range, not the one after it
   } else point = sourceTime(pos);
   mark();
 }
@@ -322,12 +331,16 @@ $("fresh").onsubmit = async e => {
   if (!text.value.trim()) return text.focus();
   saving = $("send").disabled = true;
   key ??= crypto.randomUUID();
+  const sent = text.value;
   try {
-    const { notice, ...c } = await api(`/api/video/${tl.id}/comment`, { t: point ?? sourceTime(pos), t_end: end, text: text.value, key, version: tl.version });
+    const { notice, ...c } = await api(`/api/video/${tl.id}/comment`, { t: point ?? sourceTime(pos), t_end: end, text: sent, key, version: tl.version });
     const i = tl.comments.findIndex(x => x.id === c.id);
     i < 0 ? tl.comments.push(c) : tl.comments[i] = c;
-    text.value = ""; draft(); key = point = end = null; text.blur(); notify(notice || tr("saved")); draw();
-  } catch (err) { notify(tr("not_saved", err.message)); }
+    key = point = end = null;
+    // The person may already be writing the next one.
+    if (text.value === sent) { text.value = ""; text.blur(); } else aimComment();
+    draft(); notify(notice || tr("saved")); draw();
+  } catch (err) { if (text.value !== sent) key = null; notify(tr("not_saved", err.message)); }
   saving = $("send").disabled = false;
 };
 const filterList = only => { openOnly = only; $("pending").setAttribute("aria-pressed", only); $("every").setAttribute("aria-pressed", !only); draw(); };

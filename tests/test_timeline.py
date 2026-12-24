@@ -71,7 +71,7 @@ class Comments(Base):
         d = self.fake()
         c = self.say(d)
         self.assertEqual((c["block"], c["state"], c["t"]), ("Two", "open", 5.0))
-        self.assertIn(f"- **0:05** («Two») Greener `{c['id']}`", self.notes(d))
+        self.assertIn(f"- **0:05.00, frame 120** («Two») Greener `{c['id']}`", self.notes(d))
         library.answer(d, c["id"], "Made it greener")
         self.assertIn("Made it greener", self.notes(d))
         shown = library.with_answers(d, library.comments(d), library.timeline(d))[0]
@@ -204,6 +204,40 @@ class Cuts(Base):
             self.assertIn(line, text)
 
 
+class Safety(Base):
+    def test_two_windows_do_not_replace_each_other(self):
+        d = self.fake()
+        c = self.say(d)
+        self.say(d, id=c["id"], text="Window one", revision=c["revision"])
+        with self.assertRaises(library.Conflict):
+            self.say(d, id=c["id"], text="Window two", revision=c["revision"])
+        self.assertEqual(library.comments(d)[0]["text"], "Window one")
+
+    def test_no_path_comes_from_the_json(self):
+        d = self.fake()
+        tl = library.timeline(d)
+        for bad in ("../../outside", "a/b", "a\\b", "..", "", None):
+            with self.assertRaises(ValueError):
+                cuts.cut_file(d, dict(tl, version=bad))
+            store.write(d / "timeline.json", dict(tl, version=bad))
+            with self.assertRaises(ValueError):
+                library.timeline(d)
+        store.write(d / "timeline.json", tl)
+        store.write(d / "comments.json", [dict(id="../x", t=1, text="a", state="open", version="aaaa")])
+        with self.assertRaises(ValueError):
+            library.comments(d)
+
+    def test_an_answer_to_the_old_text_is_not_shown_as_done(self):
+        d = self.fake()
+        c = self.say(d)
+        self.fake("bbbb")
+        library.answer(d, c["id"], "Painted")
+        library.refresh(d, library.timeline(d), library.comments(d))
+        self.assertIn("«Painted»", self.notes(d))
+        self.say(d, id=c["id"], text="Something else", revision=c["revision"])
+        self.assertNotIn("«Painted»", self.notes(d))
+
+
 class Blocks(Base):
     def test_from_speech(self):
         spoken = [(0.5, 3, "Today we talk about film and"), (3.2, 6, "how it is kept."), (20, 24, "The vault"), (40, 41, "Bye.")]
@@ -266,6 +300,45 @@ class Videos(Base):
         self.assertEqual(job.info["state"], "canceled")
         self.assertEqual(library.every(), [])
         self.assertEqual(list(library.home().iterdir()), [])
+
+    def test_cancel_keeps_what_it_did_not_create(self):
+        file = self.dir / "a.mov"
+        make_video(file, [("yellow", 3)])
+
+        def stop(*_):
+            (library.home() / "a" / "mine.txt").write_text("keep")
+            raise OSError
+        with mock.patch.object(add, "blocks_of", stop), self.assertRaises(OSError):
+            add.add(file, "A", quiet)
+        self.assertEqual([f.name for f in (library.home() / "a").iterdir()], ["mine.txt"])
+
+    def test_the_same_version_twice_does_not_touch_the_copy(self):
+        one, two = self.dir / "one.mp4", self.dir / "two.mov"
+        make_video(one, [("yellow", 3)])
+        make_video(two, [("lime", 3)])
+        d = library.find(add.add(one, "A", quiet)[0])
+        add.new_version(d, two, quiet)
+        proxy = Path(library.candidate(d, library.timeline(d))["proxy"])
+        before = proxy.read_bytes()
+        with mock.patch.object(add, "light_copy", side_effect=AssertionError("written again")):
+            add.new_version(d, two, quiet)
+        self.assertEqual(proxy.read_bytes(), before)
+        self.assertEqual(list(d.glob("making-*")), [])
+
+    def test_the_same_video_from_two_windows_is_added_once(self):
+        file, ready, out = self.dir / "a.mp4", threading.Barrier(2), []
+        make_video(file, [("yellow", 3)])
+        real = add.prepare
+
+        def together(*args):
+            ready.wait(20)
+            return real(*args)
+        with mock.patch.object(add, "prepare", together):
+            both = [threading.Thread(target=lambda: out.append(add.add(file, "A", quiet)[0])) for _ in range(2)]
+            [t.start() for t in both]
+            [t.join(60) for t in both]
+        self.assertEqual(len(library.every()), 1)
+        self.assertEqual(out, [library.every()[0].name] * 2)
 
     def test_not_a_video(self):
         (self.dir / "a.mp4").write_text("hello")

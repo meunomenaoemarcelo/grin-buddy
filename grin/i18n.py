@@ -254,6 +254,10 @@ TIMELINE = {
     "e_no": ("That did not work: {0}", "Não deu: {0}"),
     "e_unsaved": ("your cut is not saved yet. Try again", "a montagem ainda não foi salva. Tente de novo"),
     "e_comment": ("there is an unsaved comment.", "há um comentário sem salvar."),
+    "edit_old": (
+        "This comment changed in another window. It now says: «{0}». Saving replaces it.",
+        "Este comentário mudou em outra janela. Agora ele diz: «{0}». Salvar troca o texto."),
+    "cut_back": ("Recovered the last changes to the cut.", "Recuperei as últimas mudanças da montagem."),
     "draft_back": ("Recovered the comment you had not saved.", "Recuperei o comentário que você não tinha salvado."),
     "draft_old": (" It was about another version: check the time.", " Era de outra versão: confira o ponto."),
     "edit_back": ("Recovered the edit you had not saved.", "Recuperei a edição que você não tinha salvado."),
@@ -460,6 +464,7 @@ TIMELINE = {
         "Comentário com mais de {0} caracteres. Divida em dois."),
     "s_empty": ("Empty comment", "Comentário vazio"),
     "s_cut": ("Invalid cut: {0}", "Montagem inválida: {0}"),
+    "s_comment_changed": ("This comment was changed in another window.", "Este comentário foi mudado em outra janela."),
     "s_other_window": ("This cut was changed in another window.", "Esta montagem foi mudada em outra janela."),
     "s_same_file": (
         "Save the new version under another name: {0} is the current version’s file, and both are needed to "

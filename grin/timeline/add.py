@@ -9,6 +9,7 @@ import subprocess
 import tempfile
 import threading
 import unicodedata
+import uuid
 
 from grin import review, safety, store
 from grin.i18n import tl as say
@@ -120,6 +121,19 @@ def light_copy(video, target, seconds, step):
         if code == 0:
             return
     raise ValueError(say("a_copy_failed"))
+
+
+def whole_copy(video, folder, version, seconds, step):
+    """The copy only gets its final name when it is complete: one that a version already uses is never written again."""
+    proxy = folder / f"proxy-{version}.mp4"
+    if not proxy.is_file():
+        part = folder / f"making-{uuid.uuid4().hex}.mp4"
+        try:
+            light_copy(video, part, seconds, step)
+            part.replace(proxy)
+        finally:
+            part.unlink(missing_ok=True)
+    return proxy
 
 
 # ---- The blocks
@@ -238,8 +252,7 @@ def prepare(folder, video, title, version, step, blocks=None):
     picture, sound, seconds, rate = inspect(video)
     proxy, message = None, ""
     if needs_copy(video, picture, sound, rate):
-        proxy = folder / f"proxy-{version}.mp4"
-        light_copy(video, proxy, seconds, step)
+        proxy = whole_copy(video, folder, version, seconds, step)
     if blocks is None:
         blocks, message = blocks_of(video, proxy or video, sound, seconds, step)
     return dict(title=title, file=str(video), proxy=str(proxy) if proxy else None, version=version,
@@ -254,18 +267,39 @@ def add(video, title, step, blocks=None):
         raise ValueError(say("s_title"))
     inspect(video)
     version = fingerprint(video, step)
+    if there := already(version):
+        return there, say("a_there")
+    folder = new_folder(title)
+    done = False
+    try:
+        tl, message = prepare(folder, video, title, version, step, blocks)
+        with store.locked(library.home() / "adding", wait=10):
+            if there := already(version):    # another window added the same video meanwhile
+                return there, say("a_there")
+            library.install(folder, tl)
+        done = True
+        return folder.name, message
+    finally:
+        if not done:
+            undo(folder, version)
+
+
+def already(version):
     for d in library.every():
         tl = library.timeline(d)
         if version in (tl["version"], (library.candidate(d, tl) or {}).get("version")):
-            return d.name, say("a_there")
-    folder = new_folder(title)
+            return d.name
+    return None
+
+
+def undo(folder, version):
+    """Take back a folder that did not become a video. Only the files made here: anything else in it belongs to someone."""
     try:
-        tl, message = prepare(folder, video, title, version, step, blocks)
-        library.install(folder, tl)
-        return folder.name, message
-    finally:
-        if not (folder / "timeline.json").exists():
-            shutil.rmtree(folder, ignore_errors=True)    # only what this call created
+        for name in (f"proxy-{version}.mp4", "timeline.json.lock"):
+            (folder / name).unlink(missing_ok=True)
+        folder.rmdir()    # refuses when something else is inside
+    except OSError:
+        pass
 
 
 def new_version(folder, video, step, blocks=None):

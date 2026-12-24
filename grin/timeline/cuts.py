@@ -8,6 +8,7 @@ import math
 import re
 import subprocess
 import threading
+import uuid
 
 from grin import safety, store
 from grin.i18n import tl as say
@@ -31,7 +32,7 @@ def frames(tl):
 
 
 def cut_file(folder, tl):
-    return folder / "cuts" / f"{tl['version']}.json"
+    return folder / "cuts" / f"{library.named(tl['version'])}.json"
 
 
 def untouched(tl):
@@ -170,16 +171,20 @@ def draw(tl, file):
     if not program:
         raise FileNotFoundError("ffmpeg")
     file.parent.mkdir(exist_ok=True)
-    tmp = file.with_name("making-" + file.name)
+    tmp = file.with_name(f"making-{uuid.uuid4().hex}{file.suffix}")    # another GRIN may be making the same one
     with ONE:
         if not file.is_file():
-            (draw_strip if file.suffix == ".jpg" else draw_peaks)(program, str(library.media(tl)), tmp, tl)
-            tmp.replace(file)
+            try:
+                (draw_strip if file.suffix == ".jpg" else draw_peaks)(program, str(library.media(tl)), tmp, tl)
+                if not file.is_file():
+                    tmp.replace(file)
+            finally:
+                tmp.unlink(missing_ok=True)
 
 
 def strip(folder, tl, name):
     """The file, if it exists. None while it is being made."""
-    file = folder / "cuts" / f"{tl['version']}-{name}"
+    file = folder / "cuts" / f"{library.named(tl['version'])}-{name}"
     if file.is_file():
         return file
     key = str(file)

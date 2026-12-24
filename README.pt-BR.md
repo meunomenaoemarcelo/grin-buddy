@@ -154,7 +154,7 @@ O tempo conta do primeiro quadro do vídeo. Por isso, exporte a timeline inteira
 - Esboçar um corte com o mouse e as teclas padrão do Premiere: mover, aparar, lâmina, velocidade, volume, fusões, texto e lugares reservados.
 - Comparar uma versão nova com a atual (`Shift+V`) e aceitar ou rejeitar. Dá para desfazer.
 
-A Timeline planeja a edição. Ela não exporta vídeo: a próxima versão continua saindo do seu editor ou da sua IA, que lê os comentários e o corte com `grin timeline notes ID`. Vídeos que o navegador não toca ganham uma cópia leve dentro da pasta do GRIN.
+A Timeline planeja a edição. Ela não exporta vídeo: a próxima versão continua saindo do seu editor ou da sua IA, que lê os comentários e o corte com `grin timeline notes ID`. Formatos que os navegadores costumam não tocar, e vídeos muito pesados, ganham uma cópia leve dentro da pasta do GRIN.
 
 ## Para as IAs
 

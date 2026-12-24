@@ -9,10 +9,6 @@ RULES = [
 ]
 
 
-def clock(s):
-    return f"{int(s) // 60}:{int(s) % 60:02d}"
-
-
 def exact(s):
     return f"{int(s // 60)}:{s % 60:05.2f}"
 
@@ -42,7 +38,9 @@ def export(folder, tl, items):
         group = sorted((c for c in items if c["state"] == state), key=lambda c: c["t"])
         lines += [f"## {title} ({len(group)})", ""]
         for c in group:
-            lines += one(folder, tl, c, pending.get(c["id"]))
+            answer = pending.get(c["id"])
+            # An answer to the text as it was before does not count for what the person asks now.
+            lines += one(folder, tl, c, answer if answer and answer["rev"] == library.fingerprint(c) else None)
         lines.append("")
     store.write_text(folder / "NOTES.md", "\n".join(lines))
 
@@ -52,7 +50,9 @@ def one(folder, tl, c, pending):
         where = quoted((library.block_at(c["t"], tl["blocks"]) or {}).get("title", ""))
     else:
         where = f"{quoted(c.get('block') or '?')}; time from another version: {c.get('file') or c['version']}"
-    when = clock(c["t"]) + (f" to {clock(c['t_end'])}" if c.get("t_end") else "")
+    when = exact(c["t"]) + (f" to {exact(c['t_end'])}" if c.get("t_end") else "")
+    if c["version"] == tl["version"]:
+        when += f", frame {int(c['t'] * cuts.fps(tl) + 0.01)}"
     lines = [f"- **{when}** ({where}) " + "\n  ".join(c["text"].splitlines()) + f" `{c['id']}`"]
     for title, t in (("On screen", c["t"]), ("On screen at the end of the range", c.get("t_end"))):
         if t is not None and (file := library.frame_file(folder, c, t)).is_file():
