@@ -52,7 +52,7 @@ def one(folder, tl, c, pending):
         where = f"{quoted(c.get('block') or '?')}; time from another version: {c.get('file') or c['version']}"
     when = exact(c["t"]) + (f" to {exact(c['t_end'])}" if c.get("t_end") else "")
     if c["version"] == tl["version"]:
-        when += f", frame {int(c['t'] * cuts.fps(tl) + 0.01)}"
+        when += f", frame {int((c['t'] + 0.0001) * cuts.fps(tl))}"
     lines = [f"- **{when}** ({where}) " + "\n  ".join(c["text"].splitlines()) + f" `{c['id']}`"]
     for title, t in (("On screen", c["t"]), ("On screen at the end of the range", c.get("t_end"))):
         if t is not None and (file := library.frame_file(folder, c, t)).is_file():

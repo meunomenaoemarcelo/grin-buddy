@@ -300,11 +300,11 @@ def _set_time(c, tl, data):
         t = float(data["t"])
         if not 0 <= t <= last:
             raise ValueError(say("s_time"))
-        c["t"] = round(t, 4)
+        c["t"] = round(t, 6)
         c["block"] = (block_at(round(t, 2), tl["blocks"]) or {}).get("title", "")
         c.pop("t_end", None)
     if data.get("t_end") is not None:
-        end = round(float(data["t_end"]), 4)
+        end = round(float(data["t_end"]), 6)
         if not c["t"] < end <= last:
             raise ValueError(say("s_range"))
         c["t_end"] = end
@@ -327,7 +327,7 @@ def _set_text(c, data):
 
 def frame_file(folder, c, t):
     """Version and time are in the name, so a comment moved to another moment never points to the old picture."""
-    return folder / "frames" / f"{c['id']}-{c['version']}-{t:.4f}.jpg"
+    return folder / "frames" / f"{c['id']}-{c['version']}-{t:.6f}.jpg"
 
 
 def _frames(folder, c, new, data):

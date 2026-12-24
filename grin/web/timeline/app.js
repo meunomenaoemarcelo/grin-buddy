@@ -156,12 +156,12 @@ async function update(c, data) {
     const fresh = await api(`/api/video/${tl.id}/comment`, { id: c.id, version: tl.version, revision, was: c.state, ...data });
     const { notice, ...saved } = fresh;
     // The person may have written more while this was being sent: that part stays open.
-    const more = "text" in data && editing?.id === c.id && editing.text !== data.text;
+    const open = editing?.id === c.id, more = "text" in data && open && editing.text !== data.text;
     if (more) editing.revision = saved.revision;
-    else if ("text" in data || data.state === "deleted") { if (editing?.id === c.id) editing = null; }
+    else if (open && ("text" in data || data.state === "deleted")) editing = null;
     if (!saved.t_end) delete c.t_end;
     if (!saved.answer) delete c.answer;
-    Object.assign(c, saved); keepEdit(); notify(notice); draw();
+    Object.assign(c, saved); if (open) keepEdit(); notify(notice); draw();
     return true;
   } catch (e) {
     notify(tr("not_saved", e.message));
@@ -303,6 +303,7 @@ async function load(id, at) {
   }
   controls();
   draw();
+  offerCut(tl);
 }
 
 $("point").onclick = () => { point = null; aimComment(); if (text.value.trim()) draft(); text.focus(); };
@@ -317,7 +318,7 @@ function aimComment() {
   end = null;
   if (io.a !== null && io.b !== null) {
     const F = fps(), a = sourceTime((io.a + 0.5) / F), b = sourceTime((io.b - 0.5) / F);
-    point = a; if (b > a + 0.001) end = b;  // the last frame of the range, not the one after it
+    point = a; if (b > a + 0.0001) end = b;  // the last frame of the range, not the one after it
   } else point = sourceTime(pos);
   mark();
 }

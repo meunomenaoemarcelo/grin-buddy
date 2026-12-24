@@ -369,6 +369,7 @@ class Videos(Base):
             proxy.write_bytes(before[:size])
             add.new_version(d, two, quiet)
             self.assertTrue(add.whole(proxy, 3))
+        self.assertFalse(add.whole(proxy, 8))
         self.assertEqual(list(d.glob("making-*")), [])
 
     def test_the_same_video_from_two_windows_is_added_once(self):

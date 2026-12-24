@@ -85,7 +85,7 @@ function saveCut(v) {
       const r = await api(`/api/video/${v.id}/cut`, cutBody(v));
       v.sent = null;
       v.cut.rev = r.rev; if (v.dirty === n) v.dirty = 0;
-      if (!v.offer) localStorage.removeItem(cutKey(v));
+      localStorage.removeItem(cutKey(v)); v.recovered?.(); v.recovered = null;
       if (r.notice) notify(r.notice);
       saveState(); if (v.dirty) queueSave(v);
     } catch (e) {
@@ -99,18 +99,30 @@ function saveCut(v) {
 }
 // A browser drops a big request while the page closes, so the cut also stays in this browser until the server has it.
 const cutKey = v => `cut:${v.id}:${v.version}`;
+const asideKey = v => `cut-aside:${v.id}:${v.version}`;  // cuts that another window overtook, until the person decides
+const aside = v => JSON.parse(localStorage.getItem(asideKey(v)) || "[]");
+const setAside = (v, l) => l.length ? localStorage.setItem(asideKey(v), JSON.stringify(l.slice(-5))) : localStorage.removeItem(asideKey(v));
 function recoverCut(v) {
-  const kept = JSON.parse(localStorage.getItem(cutKey(v)) || "null");
+  const kept = JSON.parse(localStorage.getItem(cutKey(v)) || "null"), here = same(v.cut);
   if (!kept) return;
-  const forget = () => localStorage.removeItem(cutKey(v)), here = same(v.cut);
-  if (here === same(kept)) return forget();  // the last request arrived
-  const put = () => { v.cut.tracks = kept.tracks; v.cut.clips = kept.clips; };
   // Nobody else changed it: the server is where this page left it, or got only the request before the last one.
-  if (kept.rev === v.cut.rev || kept.sent && here === same({ tracks: kept.sent[0], clips: kept.sent[1] })) { put(); queueSave(v); return notify(tr("cut_back")); }
-  v.offer = true;
-  const a = el("button", "", tr("recover")), b = el("button", "", tr("discard"));
-  a.onclick = () => { v.offer = false; const before = snapshot(v.cut); put(); v === tl ? record(before, tr("cut_back")) : queueSave(v); };
-  b.onclick = () => { v.offer = false; forget(); notify(); };
+  const mine = kept.rev === v.cut.rev || kept.sent && here === same({ tracks: kept.sent[0], clips: kept.sent[1] });
+  if (here !== same(kept)) {
+    if (mine) { v.cut.tracks = kept.tracks; v.cut.clips = kept.clips; queueSave(v); return notify(tr("cut_back")); }  // the copy goes when the server has it
+    setAside(v, [...aside(v), { tracks: kept.tracks, clips: kept.clips }]);
+  }
+  localStorage.removeItem(cutKey(v));
+}
+function offerCut(v) {
+  const kept = aside(v).at(-1); if (!kept) return;
+  const a = el("button", "", tr("recover")), b = el("button", "", tr("discard")), drop = () => setAside(v, aside(v).slice(0, -1));
+  a.onclick = () => {
+    if (v !== tl) return;
+    // The copy only goes once the server has the cut; "Undo" returns to the other window's cut.
+    const before = snapshot(v.cut); v.recovered = drop;
+    v.cut.tracks = kept.tracks; v.cut.clips = kept.clips; record(before, tr("cut_back"));
+  };
+  b.onclick = () => { drop(); notify(); offerCut(v); };
   $("notice").replaceChildren(tr("cut_other"), a, b);
 }
 // The cut as text, with no regard to the order of the fields.
@@ -282,33 +294,53 @@ function addTrack(letter) {
   if (n > 8) return notify(tr("many_tracks"));
   change(() => { const f = { id: letter + n, mute: false, solo: false, lock: false, hidden: false }; letter === "V" ? seq().tracks.unshift(f) : seq().tracks.push(f); });
 }
+// Changes the speed of these clips and moves the rest of the cut along.
 function setSpeed(cs, v) {
-  const N = sourceFrames();
-  const ms = cs.filter(c => c.kind === "media"); if (!ms.length) return;
+  const N = sourceFrames(), ms = cs.filter(c => c.kind === "media"); if (!ms.length) return;
   change(() => {
-    // A frozen clip has no speed: keep its length and return to what fits in the source.
-    const fit = c => { const d = v && c.speed ? Math.max(1, Math.round(c.dur * c.speed / v)) : c.dur; c.speed = v; trimTail(c, v ? Math.min(d, Math.max(1, Math.floor((N - c.source) / v + 1e-6))) : d); };
-    const old = ms.map(c => ({ c, a: c.start, b: endOf(c) }));
-    ms.forEach(fit);
-    for (const o of old) o.k = o.c.dur / (o.b - o.a);
-    // Where each moment of the old cut goes: time stretches or shrinks where one of these clips was playing.
-    const marks = [...new Set([0, ...old.flatMap(o => [o.a, o.b])])].sort((a, b) => a - b);
-    const go = q => marks.reduce((t, m, i) => {
-      if (m >= q) return t;
-      const z = Math.min(q, marks[i + 1] ?? q), ks = old.filter(o => o.a <= m && o.b > m).map(o => o.k);
-      return t + (z - m) * (ks.length ? Math.max(...ks) : 1);
-    }, 0);
-    // Something that starts in the middle of a selected clip, on another track, stays where it was.
-    const free = c => !ms.includes(c) && old.some(o => o.a < c.start && o.b > c.start);
-    const starts = new Map();
-    for (const q of [...new Set(seq().clips.map(c => c.start))].sort((a, b) => a - b))
-      starts.set(q, Math.max(Math.round(go(q)), ...old.filter(o => o.b <= q).map(o => starts.get(o.a) + o.c.dur)));
-    for (const f of seq().tracks) {
-      if (f.lock) continue;
-      let last = 0;
-      for (const c of onTrack(f.id)) { c.start = Math.max(free(c) ? c.start : starts.get(c.start), last); last = endOf(c); }
-    }
+    const old = ms.map(c => {
+      const len = c.dur, exact = v && c.speed ? len * c.speed / v : len;  // a frozen clip has no speed: it keeps its length
+      const most = v ? Math.max(1, Math.floor((N - c.source) / v + 1e-6)) : Infinity, dur = Math.min(Math.max(1, Math.round(exact)), most);
+      c.speed = v;
+      return { c, a: c.start, b: endOf(c), most, dur, k: Math.abs(dur - exact) <= 1 ? exact / len : dur / len };
+    }).sort((x, y) => x.a - y.a);
+    const go = stretch(old);
+    // Pieces of the same stretch end on the same edges, so no track is one frame short of the other.
+    for (const x of old) { const d = go(x.b) - go(x.a); x.dur = d > 0 && Math.abs(d - x.dur) <= 1 ? Math.min(d, x.most) : x.dur; trimTail(x.c, x.dur); }
+    moveAlong(old, go);
   });
+}
+// Where each moment of the old cut goes: time stretches or shrinks (k) where one of these clips was playing.
+function stretch(old) {
+  const marks = [...new Set([0, ...old.flatMap(x => [x.a, x.b])])].sort((x, y) => x - y), at = [0], ks = [], on = new Map();
+  let i = 0;
+  marks.forEach((m, n) => {
+    if (n) at[n] = at[n - 1] + (m - marks[n - 1]) * ks[n - 1];
+    for (; i < old.length && old[i].a <= m; i++) on.set(old[i].c.track, old[i]);
+    const now = [...on.values()].filter(x => x.b > m).map(x => x.k);
+    ks[n] = now.length ? Math.max(...now) : 1;
+  });
+  return q => {
+    let x = 0, y = marks.length;
+    while (y - x > 1) { const z = (x + y) >> 1; if (marks[z] <= q) x = z; else y = z; }
+    return Math.round(at[x] + (q - marks[x]) * ks[x] + 1e-6);
+  };
+}
+// Something that starts in the middle of a changed clip, on another track, stays where it was.
+function moveAlong(old, go) {
+  const changed = new Set(old.map(x => x.c)), ends = [...old].sort((x, y) => x.b - y.b), to = new Map(), inside = new Set();
+  let i = 0, e = 0, far = 0, done = 0;
+  for (const q of [...new Set(seq().clips.map(c => c.start))].sort((a, b) => a - b)) {
+    for (; i < old.length && old[i].a < q; i++) far = Math.max(far, old[i].b);
+    for (; e < ends.length && ends[e].b <= q; e++) done = Math.max(done, to.get(ends[e].a) + ends[e].dur);
+    if (far > q) inside.add(q);
+    to.set(q, Math.max(go(q), done));
+  }
+  for (const f of seq().tracks) {
+    if (f.lock) continue;
+    let last = 0;
+    for (const c of onTrack(f.id)) { c.start = Math.max(!changed.has(c) && inside.has(c.start) ? c.start : to.get(c.start), last); last = endOf(c); }
+  }
 }
 const cutPoints = () => [...new Set([0, ...seq().clips.flatMap(c => [c.start, endOf(c)])])].sort((a, b) => a - b);
 function goToCut(step) { const q = frameAt(), ps = cutPoints(), p = step > 0 ? ps.find(x => x > q) : ps.findLast(x => x < q); if (p !== undefined) { pause(); goToFrame(p); } }

@@ -180,6 +180,12 @@ class Page(Base):
         page.goto("about:blank")
         page.unroute("**/cut")
         page.goto(self.address)
+        page.wait_for_selector("#notice >> text=Recover")
+        # Working on without deciding does not lose it, not even with another copy on the way out.
+        page.evaluate("change(() => onTrack('V1')[1].db = -3)")
+        self.levels([-12, -3, 0])
+        page.goto("about:blank")
+        page.goto(self.address)
         page.click("#notice >> text=Recover")
         self.levels([-6, 0, 0])
 
@@ -221,6 +227,31 @@ class Page(Base):
         page.evaluate("setSpeed(seq().clips, 1)")
         self.until([(0, 96, "One"), (96, 96, "Two"), (192, 96, "Three")])
         self.until([(0, 48, "One"), (48, 48, "One"), (96, 96, "Two"), (192, 96, "Three")], "A1")
+
+    def test_speed_with_an_odd_piece_and_many_clips(self):
+        page = self.page
+        page.evaluate("change(() => split(onTrack('A1')[0], 47, new Map()))")
+        page.evaluate("setSpeed(seq().clips, 2)")
+        self.until([(0, 48, "One"), (48, 48, "Two"), (96, 48, "Three")])
+        self.until([(0, 24, "One"), (24, 24, "One"), (48, 48, "Two"), (96, 48, "Three")], "A1")
+        took = page.evaluate("""() => {
+            const c = seq().clips[0]; tl.cut.clips = Array.from({ length: 2000 }, (_, i) =>
+                ({ ...c, id: "n" + i, track: i % 2 ? "V1" : "A1", start: (i >> 1) * 4, dur: 4, source: 0, speed: 1, group: "" }));
+            const old = seq().clips.map(c => ({ c, a: c.start, b: endOf(c), dur: 8, k: 2 })).sort((x, y) => x.a - y.a);
+            const now = performance.now(); moveAlong(old, stretch(old)); return performance.now() - now; }""")
+        self.assertLess(took, 1000)
+
+    def test_a_draft_of_another_window_stays(self):
+        page = self.page
+        for name in ("One", "Two"):
+            page.keyboard.press("m")
+            page.keyboard.type(name)
+            page.keyboard.press("Enter")
+            page.wait_for_selector(f".comment .txt >> text={name}")
+        page.evaluate("localStorage.setItem('editing:x', 'draft of the other window')")
+        page.click(".comment >> text=Resolved >> nth=0")
+        page.wait_for_selector(".comment.resolved")
+        self.assertEqual(page.evaluate("localStorage.getItem('editing:x')"), "draft of the other window")
 
     def test_two_windows_and_one_comment(self):
         page = self.page

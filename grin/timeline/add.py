@@ -128,7 +128,8 @@ def whole(proxy, seconds):
     if not proxy.is_file():
         return False
     try:
-        inspect(proxy)
+        if inspect(proxy)[2] < seconds - 1:
+            return False
     except ValueError:
         return False
     return library.grab(proxy, max(0, seconds - 1)) is not None
