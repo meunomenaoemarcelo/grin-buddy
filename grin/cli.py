@@ -41,6 +41,12 @@ def parser():
     c.add_argument("--json", action="store_true")
     c = s.add_parser("review", help="review a video in the browser")
     c.add_argument("video")
+    c = s.add_parser("timeline", help="comment on a video, compare versions and sketch a cut")
+    c.add_argument("action", nargs="?", default="open",
+                   choices=("open", "list", "notes", "add", "version", "answer", "choose"))
+    c.add_argument("args", nargs="*", metavar="...", help="see AGENTS.md")
+    c.add_argument("--title")
+    c.add_argument("--blocks", metavar="FILE", help="JSON with your own blocks")
     c = s.add_parser("load", help="insert a project folder, an editing project or a .grin cartridge")
     c.add_argument("path")
     c = s.add_parser("note", help="write on the cartridge")
@@ -166,6 +172,11 @@ def cmd_review(a):
         server.server_close()
 
 
+def cmd_timeline(a):
+    from grin.timeline.command import run
+    return run(a.action, a.args, a.title, a.blocks)
+
+
 def cmd_load(a):
     from pathlib import Path
     from grin import cartridge
@@ -197,8 +208,8 @@ def cmd_set(a):
 
 # One function per command. Each imports what it needs, so "grin mark" stays fast.
 COMMANDS = {None: cmd_open, "open": cmd_open, "apps": cmd_apps, "mcp": cmd_mcp, "run": cmd_run, "mark": cmd_mark,
-            "ask": cmd_ask, "state": cmd_state, "notes": cmd_notes, "review": cmd_review, "load": cmd_load,
-            "note": cmd_note, "eject": cmd_eject, "resolve": cmd_resolve, "set": cmd_set}
+            "ask": cmd_ask, "state": cmd_state, "notes": cmd_notes, "review": cmd_review,
+            "timeline": cmd_timeline, "load": cmd_load, "note": cmd_note, "eject": cmd_eject, "resolve": cmd_resolve, "set": cmd_set}
 
 
 def act(a):

@@ -5,9 +5,9 @@ Leva uns 40 minutos com o código aberto ao lado.
 
 ## A ideia central: tudo é arquivo
 
-O GRIN não tem banco de dados nem servidor rodando o tempo todo. Só abre dois servidores pequenos, quando
+O GRIN não tem banco de dados nem servidor rodando o tempo todo. Só abre três servidores pequenos, quando
 precisa: o da revisão por voz (local; o sapo o fecha quando outra revisão começa ou quando o GRIN fecha, e o
-`grin review` o fecha com Ctrl+C) e o MCP (enquanto um agente o mantém aberto).
+`grin review` o fecha com Ctrl+C), o da Timeline (local; fica aberto até o GRIN fechar) e o MCP (enquanto um agente o mantém aberto).
 Cada coisa que ele sabe é um arquivo JSON pequeno numa pasta (`%LOCALAPPDATA%\GRIN` no Windows):
 
 | Pasta ou arquivo | O que guarda | Quem escreve | Quem lê |
@@ -16,6 +16,7 @@ Cada coisa que ele sabe é um arquivo JSON pequeno numa pasta (`%LOCALAPPDATA%\G
 | `asks/<id>.json` | uma pergunta de um agente e a resposta | o agente pergunta, o sapo responde | os dois |
 | `cartridges/*.grin` | a memória de um projeto (onde parou, próximo passo, decisões) | o sapo e `grin note` | o sapo e `grin state` |
 | `reviews/<data>/` | uma revisão por voz: áudio, notas, marcadores, imagens | a página de revisão | `grin notes` e agentes |
+| `timeline/<id>/` | um vídeo na Timeline: versões, comentários, cortes esboçados, `NOTES.md` | a página da Timeline e `grin timeline` | a página e agentes |
 | `config.json`, `adapters.json`, `watches.json` | suas escolhas | o sapo e `grin set` | todo mundo |
 
 Por isso qualquer programa, em qualquer linguagem, conversa com o GRIN: basta escrever um arquivo.
@@ -72,6 +73,21 @@ E se o sapo fechar, o que já foi gravado continua lá. (Uma nota ainda sendo di
 
 Se a transcrição falhar, o áudio fica salvo na pasta da revisão. Nada se perde.
 
+## A Timeline: `timeline/`
+
+Comentar um vídeo pronto, comparar versões e esboçar um corte. O vídeo da pessoa só é lido.
+
+- `library.py`: os arquivos de cada vídeo. Comentários, versão atual, versão nova e a decisão de aceitar ou rejeitar.
+  Tudo que muda passa por `locked(pasta)`, que não é reentrante. Um arquivo estragado dá erro: nunca vira lista vazia.
+- `cuts.py`: o corte esboçado, contado em quadros. `check` só aceita campos conhecidos e clipes sem sobreposição.
+  Também faz a tira de miniaturas e a forma de onda.
+- `add.py`: põe um vídeo lá. Confere, faz a cópia leve se o navegador não tocar o original e separa os blocos.
+- `notes.py`: escreve o `NOTES.md`, que é o que as IAs leem.
+- `server.py`: a página, só neste computador e só com a chave que o GRIN põe no endereço. Reaproveita o servidor de `review.py`.
+- `command.py`: `grin timeline ...`.
+- `web/timeline/`: `app.js` cuida de comentários e versões; `editor.js`, da linha do tempo e do player.
+  As frases vêm de `TIMELINE`, em `i18n.py`, por `/words.js`.
+
 ## 5. `mcp.py`: como as IAs falam com o GRIN
 
 Um servidor MCP que conversa por entrada e saída padrão (stdio). São só 5 ferramentas, e nenhuma apaga,
@@ -110,6 +126,7 @@ Regra de ouro da tela: **nada pisca**. Cada quadro do sapo fica pelo menos 0,8 s
 |---|---|
 | Um render não aparece | `run.py` (`Reader`) ou o adaptador do app |
 | "Pronto" cedo ou tarde demais | `watch.py` (`QUIET`, `finished`) |
+| A Timeline não abre um vídeo | `timeline/add.py` (`inspect`, `needs_copy`) e o ffmpeg no PATH |
 | A voz não vira texto | `review.py` (`decode`, `transcribe`) e o `faster-whisper` instalado |
 | Marcador no tempo errado | `review.video_time` e `timing.py` (FPS, timecode inicial) |
 | O sapo não abre ou fecha sozinho | `ui/__init__.py` (`timer`) e o arquivo de erro do Windows |

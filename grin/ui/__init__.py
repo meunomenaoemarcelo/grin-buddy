@@ -48,7 +48,7 @@ class Window(Rows, Actions, Mouse, Drawing):
         self.c.bind("<ButtonRelease-1>", self.release)
         self.c.bind("<Motion>", self.move)
         self.c.bind("<Button-3>", self.menu)
-        self.tab = self.mode = self.hover = self.grab = self.server = None
+        self.tab = self.mode = self.hover = self.grab = self.server = self.timeline = None
         self.message, self.until = "", 0
         self.small, self.page, self.moved = False, 0, False
         self.jobs, self.questions, self.known = [], [], {}

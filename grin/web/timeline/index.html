@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>GRIN Timeline</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header>
+  <h1>Timeline</h1>
+  <label class="offscreen" for="videos" data-w="video"></label>
+  <select id="videos"></select>
+  <button id="more" data-w="add_video"></button>
+  <span id="offer" role="status"></span><span id="notice" role="status"></span>
+</header>
+<form id="adding" hidden>
+  <span id="file"></span>
+  <label id="label"><span data-w="title"></span> <input id="title" maxlength="80" autocomplete="off"></label>
+  <progress id="bar" max="100" hidden></progress>
+  <button id="begin" type="submit" data-w="add"></button>
+  <button id="opennew" type="button" data-w="open" hidden></button>
+  <button id="dismiss" type="button" data-w="cancel"></button>
+</form>
+<main>
+  <section id="side" data-aria="side">
+    <div id="tabs"><button id="tab-clip" aria-pressed="false" data-w="controls"></button><button id="tab-notes" aria-pressed="true" data-w="comments"></button></div>
+    <div id="p-clip" hidden></div>
+    <div id="p-notes">
+      <div id="filter" role="group" data-aria="show">
+        <button id="pending" aria-pressed="false"></button><button id="every" aria-pressed="true" data-w="all"></button>
+      </div>
+      <section id="list" data-aria="blocks"></section>
+      <form id="fresh">
+        <button type="button" id="point" data-title="use_point">0:00</button>
+        <textarea id="text" rows="2" maxlength="5000"></textarea>
+        <button type="submit" id="send" data-w="comment"></button>
+      </form>
+    </div>
+  </section>
+  <section id="program" data-aria="player">
+    <div id="versions" hidden>
+      <span id="which" role="status"></span>
+      <button id="flip" title="Shift+V" data-w="compare"></button>
+      <button id="accept" data-w="accept"></button>
+      <button id="reject" data-w="reject"></button>
+      <button id="revert"></button>
+    </div>
+    <div id="screen"><div id="black"></div><div id="titles"></div></div>
+    <div id="transport">
+      <output id="now" data-title="place">00:00:00:00</output>
+      <button id="inpoint" data-title="in_point">{</button><button id="output" data-title="out_point">}</button>
+      <button id="jump-before" data-title="prev_cut" data-aria="prev_cut">|◀</button>
+      <button id="q-before" data-title="prev_frame" data-aria="prev_frame">◀|</button>
+      <button id="playpause" data-title="play_pause" data-aria="play">▶</button>
+      <button id="q-later" data-title="next_frame" data-aria="next_frame">|▶</button>
+      <button id="jump-later" data-title="next_cut" data-aria="next_cut">▶|</button>
+      <button id="looping" aria-pressed="false" data-title="loop_hint" data-w="loop"></button>
+      <label data-title="preview_volume"><span data-w="sound"></span> <input id="sound" type="range" min="0" max="1" step="0.05" value="1"></label>
+      <button id="fullscreen" data-w="full"></button>
+      <output id="totaltime" data-title="total">00:00:00:00</output>
+    </div>
+  </section>
+</main>
+<div id="divider" data-title="resize"></div>
+<section id="bottom" aria-label="Timeline">
+  <div id="tools" role="toolbar" data-aria="tools">
+    <button data-t="v"><svg viewBox="0 0 16 16"><path d="M4 2v11l3-3 2 4 2-1-2-4h4z"/></svg></button>
+    <button data-t="a"><svg viewBox="0 0 16 16"><path d="M2 8h8M7 5l3 3-3 3M13 3v10"/></svg></button>
+    <button data-t="b"><svg viewBox="0 0 16 16"><path d="M10 3H7v10h3M1 8h5M3 6 1 8l2 2"/></svg></button>
+    <button data-t="n"><svg viewBox="0 0 16 16"><path d="M8 2v12M6 8H1M3 6 1 8l2 2M10 8h5M13 6l2 2-2 2"/></svg></button>
+    <button data-t="r"><svg viewBox="0 0 16 16"><path d="M2 3v10M14 3v10M4 8h8M10 6l2 2-2 2"/></svg></button>
+    <button data-t="c"><svg viewBox="0 0 16 16"><path d="M3 4 11 2l2 5-8 2zM5 9v5M8 8v6"/></svg></button>
+    <button data-t="y"><svg viewBox="0 0 16 16"><path d="M5 3v10M11 3v10M4 8H1M12 8h3M7 8h2"/></svg></button>
+  </div>
+  <div id="editor">
+    <div id="actions">
+      <button id="snap" aria-pressed="true" data-title="snap_hint" data-w="snap"></button>
+      <button id="link" aria-pressed="true" data-title="link_hint" data-w="link"></button>
+      <button id="back" title="Ctrl+Z" data-w="undo"></button><button id="redo" title="Ctrl+Shift+Z" data-w="redo"></button>
+      <button id="add-text" data-title="text_hint" data-w="text"></button>
+      <button id="insert-v" data-title="insert_v_hint" data-w="insert_v"></button><button id="insert-a" data-title="insert_a_hint" data-w="insert_a"></button>
+      <button id="more-v" data-title="more_v">+ V</button><button id="more-a" data-title="more_a">+ A</button>
+      <button id="original" data-title="original_hint" data-w="original"></button>
+      <span id="saved" role="status"></span>
+      <button id="fit" title="\" data-w="fit"></button>
+      <input id="zoom" type="range" min="-3" max="10" step="0.1" value="4" data-aria="zoom">
+    </div>
+    <div id="scroller"><div id="board">
+      <div id="topmost"><div class="corner"></div><canvas id="ruler"></canvas></div>
+      <div id="tracks"></div>
+      <div id="io" hidden></div><div id="guide" hidden></div>
+      <div id="pins"></div>
+      <div id="playhead"></div>
+    </div></div>
+  </div>
+</section>
+<footer id="shortcuts" data-w="shortcuts"></footer>
+<div id="menu" role="menu" hidden></div><div id="hint" hidden></div><div id="lasso" hidden></div>
+<script src="/words.js"></script>
+<script src="/app.js"></script>
+<script src="/editor.js"></script>
+</body>
+</html>

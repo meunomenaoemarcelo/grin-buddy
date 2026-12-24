@@ -17,11 +17,23 @@ GRIN is how you reach the person without filling their chat. They see a frog in 
 | Progress | `grin_progress` | `grin mark captions "Captions" 40 --step "line 17 of 42"` |
 | Finish | `grin_progress` with `state` | `grin mark captions "Captions" 100 --state ok` |
 | Question | `grin_ask` | `grin ask "Burn the captions in?" --options yes no later` |
+| Timeline requests | none | `grin timeline list`, then `grin timeline notes ID` |
 | Run and report | none | `grin run -- ffmpeg -i in.mov out.mp4` |
 
 `grin ask` prints the answer. It exits with 2 when nobody answered in time.
 
 In `grin notes --json`, `t` is in seconds from the start of `video`. `frame` is a still, relative to `folder`. Look at it before you guess what "this" means.
+
+## The Timeline
+
+The person comments on a finished video and sketches a cut. You make the next version.
+
+1. `grin timeline notes ID` prints the open comments, stills of what was on screen, and the cut, clip by clip. It is also saved as `NOTES.md`.
+2. Export the new version under another file name. The person needs both files to compare.
+3. `grin timeline version ID VIDEO` delivers it. The person accepts or rejects it. Add `--blocks blocks.json` to name the blocks: `[{"start": 0, "title": "Opening", "idea": "...", "speech": "..."}]`. Keep the titles of blocks that stay: comments find their place by title.
+4. `grin timeline answer ID CODE "what changed"` answers a comment. Only the person closes it.
+
+`grin timeline add VIDEO --title "..."` puts a first video there.
 
 ## The progress file
 
