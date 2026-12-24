@@ -11,7 +11,7 @@ select{padding:6px 10px;max-width:60vw}
 button{padding:6px 12px;cursor:pointer}
 button:hover{border-color:var(--soft)}
 :focus-visible{outline:2px solid var(--accent);outline-offset:1px}
-#notice{color:var(--accent)}
+#notice,#offer{color:var(--accent)}
 #adding{display:flex;flex-wrap:wrap;align-items:center;gap:12px;padding:10px 18px;border-bottom:1px solid var(--line);background:var(--panel)}
 #adding[hidden],#adding [hidden]{display:none}
 #adding button,#adding input{background:var(--bg)}

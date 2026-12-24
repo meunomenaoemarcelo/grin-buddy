@@ -180,14 +180,37 @@ class Page(Base):
         page.goto("about:blank")
         page.unroute("**/cut")
         page.goto(self.address)
-        page.wait_for_selector("#notice >> text=Recover")
+        page.wait_for_selector("#offer >> text=Recover")
         # Working on without deciding does not lose it, not even with another copy on the way out.
         page.evaluate("change(() => onTrack('V1')[1].db = -3)")
         self.levels([-12, -3, 0])
         page.goto("about:blank")
         page.goto(self.address)
-        page.click("#notice >> text=Recover")
+        page.click("#offer >> text=Recover")
         self.levels([-6, 0, 0])
+
+    def test_a_copy_set_aside_only_goes_when_it_is_safe(self):
+        page = self.page
+        page.evaluate("""() => { const c = db => { const k = JSON.parse(JSON.stringify(tl.cut)); k.clips.forEach(x => x.db = db); return k; };
+            for (let i = 1; i < 8; i++) setAside(tl, [...aside(tl), { id: "c" + i, ...c(-i) }]); offerCut(tl);
+            setAside(tl, [...aside(tl), { id: "late", ...c(-20) }]); }""")
+        kept = "aside(tl).map(x => x.id).join()"
+        page.click("#offer >> text=Discard")    # it was showing c7; another window added one more
+        self.assertEqual(page.evaluate(kept), "c1,c2,c3,c4,c5,c6,late")
+        held = []
+        page.route("**/cut", lambda route: held.append(route))
+        page.evaluate("change(() => onTrack('V1')[0].db = -30)")
+        while not held:
+            page.wait_for_timeout(50)
+        page.click("#offer >> text=Recover")
+        held[0].continue_()    # the answer to the earlier change says nothing about the recovered cut
+        while len(held) < 2:
+            page.wait_for_timeout(50)
+        self.assertIn("late", page.evaluate(kept))
+        held[1].continue_()
+        self.levels([-20, -20, -20])
+        page.wait_for_timeout(300)
+        self.assertEqual(page.evaluate(kept), "c1,c2,c3,c4,c5,c6")
 
     def levels(self, wanted):
         for _ in range(100):

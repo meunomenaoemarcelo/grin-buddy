@@ -85,7 +85,7 @@ function saveCut(v) {
       const r = await api(`/api/video/${v.id}/cut`, cutBody(v));
       v.sent = null;
       v.cut.rev = r.rev; if (v.dirty === n) v.dirty = 0;
-      localStorage.removeItem(cutKey(v)); v.recovered?.(); v.recovered = null;
+      localStorage.removeItem(cutKey(v)); if (v.recovered && n >= v.recovered.n) { v.recovered.drop(); v.recovered = null; }
       if (r.notice) notify(r.notice);
       saveState(); if (v.dirty) queueSave(v);
     } catch (e) {
@@ -101,7 +101,7 @@ function saveCut(v) {
 const cutKey = v => `cut:${v.id}:${v.version}`;
 const asideKey = v => `cut-aside:${v.id}:${v.version}`;  // cuts that another window overtook, until the person decides
 const aside = v => JSON.parse(localStorage.getItem(asideKey(v)) || "[]");
-const setAside = (v, l) => l.length ? localStorage.setItem(asideKey(v), JSON.stringify(l.slice(-5))) : localStorage.removeItem(asideKey(v));
+const setAside = (v, l) => l.length ? localStorage.setItem(asideKey(v), JSON.stringify(l)) : localStorage.removeItem(asideKey(v));
 function recoverCut(v) {
   const kept = JSON.parse(localStorage.getItem(cutKey(v)) || "null"), here = same(v.cut);
   if (!kept) return;
@@ -109,21 +109,26 @@ function recoverCut(v) {
   const mine = kept.rev === v.cut.rev || kept.sent && here === same({ tracks: kept.sent[0], clips: kept.sent[1] });
   if (here !== same(kept)) {
     if (mine) { v.cut.tracks = kept.tracks; v.cut.clips = kept.clips; queueSave(v); return notify(tr("cut_back")); }  // the copy goes when the server has it
-    setAside(v, [...aside(v), { tracks: kept.tracks, clips: kept.clips }]);
+    try { setAside(v, [...aside(v), { id: newId(), tracks: kept.tracks, clips: kept.clips }]); } catch { return; }  // no room: it stays where it is
   }
   localStorage.removeItem(cutKey(v));
 }
+// Has a place of its own on the page, so no other notice hides it.
 function offerCut(v) {
-  const kept = aside(v).at(-1); if (!kept) return;
-  const a = el("button", "", tr("recover")), b = el("button", "", tr("discard")), drop = () => setAside(v, aside(v).slice(0, -1));
+  const kept = aside(v).at(-1); $("offer").replaceChildren(); if (!kept) return;
+  const a = el("button", "", tr("recover")), b = el("button", "", tr("discard"));
+  // By name: another window may have set one more aside meanwhile.
+  const drop = () => { setAside(v, aside(v).filter(x => x.id !== kept.id)); if (v === tl) offerCut(v); };
   a.onclick = () => {
-    if (v !== tl) return;
-    // The copy only goes once the server has the cut; "Undo" returns to the other window's cut.
-    const before = snapshot(v.cut); v.recovered = drop;
+    if (v !== tl || drag) return;
+    const before = snapshot(v.cut);
     v.cut.tracks = kept.tracks; v.cut.clips = kept.clips; record(before, tr("cut_back"));
+    // The copy only goes once the server has this very cut; "Undo" returns to the other window's cut.
+    v.dirty ? v.recovered = { n: v.dirty, drop } : drop();
+    $("offer").replaceChildren();
   };
-  b.onclick = () => { drop(); notify(); offerCut(v); };
-  $("notice").replaceChildren(tr("cut_other"), a, b);
+  b.onclick = drop;
+  $("offer").append(tr("cut_other"), a, b);
 }
 // The cut as text, with no regard to the order of the fields.
 function same(s) { const f = o => Object.keys(o).sort().map(k => [k, o[k]]); return JSON.stringify([s.tracks.map(f), s.clips.map(f).sort((a, b) => JSON.stringify(a) < JSON.stringify(b) ? -1 : 1)]); }
