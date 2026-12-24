@@ -101,6 +101,13 @@ class Actions:
         self.server, self.tab = server, "review"
         self.draw()
 
+    def open_timeline(self):
+        import webbrowser
+        from grin.timeline import server
+        if not self.timeline:
+            self.timeline = server.serve(open_browser=False)
+        webbrowser.open(self.timeline.url)
+
     def watch_folder(self):
         path = filedialog.askdirectory(parent=self.root)
         if path:
@@ -134,6 +141,7 @@ class Actions:
             return
         self.value.set("")
         actions = {"load": self.choose_project, "eject": self.ask_eject, "review": self.choose_video,
+                   "timeline": lambda: self.attempt(self.open_timeline),
                    "watch": self.watch_folder, "apps": self.show_apps, "focus": self.toggle_focus,
                    "language": self.toggle_language,
                    "resolve": lambda: self.attempt(lambda: (resolve_setup.install(), self.say(t("resolve_ok"), 20)))}

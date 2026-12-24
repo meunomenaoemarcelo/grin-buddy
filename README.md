@@ -9,11 +9,12 @@
 
 [Português](README.pt-BR.md) · [Website](https://meunomenaoemarcelo.github.io/grin-buddy/) · [Watch the video (1 min)](https://meunomenaoemarcelo.github.io/grin-buddy/media/grin-en.mp4)
 
-GRIN is a small frog that sits in the corner of your screen. It does four things:
+GRIN is a small frog that sits in the corner of your screen. It does five things:
 
 - **Watches your exports.** It reports stable files and shows progress from commands.
 - **Remembers your projects.** Drop a project folder on the frog and it becomes a *cartridge*. When you eject it, GRIN asks where you stopped. Next time, it tells you.
 - **Turns your voice into markers.** Watch a cut, say "this shot is too long", and export timed notes as EDL, XML or CSV.
+- **Lets you mark up a finished video.** On the *Timeline* you comment on a moment, sketch a new cut and compare versions. Your video is only read.
 - **Gives your AI agent a place to talk to you.** Claude Code, Codex or any other agent can show what it is doing, ask before it goes on, and read your review notes.
 
 It runs on your computer. There is no account, no telemetry and no API key.
@@ -44,7 +45,7 @@ grin
 
 If the terminal does not find `grin`, use `python -m grin`.
 
-[ffmpeg](https://ffmpeg.org/download.html) is optional. With it, GRIN knows the frame rate of your video and saves a still for each note.
+[ffmpeg](https://ffmpeg.org/download.html) is optional, except for the Timeline. With it, GRIN knows the frame rate of your video and saves a still for each note.
 
 ## What works today
 
@@ -55,6 +56,7 @@ This is version 0.1. I would rather tell you what is missing than let you find o
 | Windows 11 | Developed and tested here |
 | macOS, Linux | Written to work there, but nobody has tried it yet. No hotkey, file drop or notifications |
 | ffmpeg, Blender and scripts, through `grin run` | Progress in % |
+| Timeline | Tested on Windows 11 with Chrome. Needs ffmpeg 5.1 or newer |
 | Resolve Free 21.1.1 renders | Folder monitoring detected an MP4 export in progress and its completion. GRIN Watch Renders could not write the percentage |
 | Premiere Pro 2022 exports | Folder monitoring detected an AVI export in progress and its completion, without a percentage. The Media Encoder queue remains untested |
 | Resolve Free 21.1.1 markers | EDL import preserved both labels at frames 60 and 246 at 24 fps. GRIN Import Markers could not read the review |
@@ -145,6 +147,14 @@ grin run --name "Title render" -- blender -b title.blend -s 1 -e 240 -a
 | `notes.md`, `review.json`, `frames/` | You and your AI agent |
 
 The times count from the first frame of the video, so export the whole timeline.
+
+**Timeline.** Type `/timeline`, or run `grin timeline`, and choose **Add video**. GRIN splits the video into blocks, from the speech when `[voice]` is installed and from the scenes when it is not. Then you can:
+
+- Press `M` to comment on the frame you are watching. `I` and `O` mark a range.
+- Sketch a cut with a mouse and Premiere's default keys: move, trim, razor, speed, volume, dissolves, text and placeholders.
+- Compare a new version with the current one (`Shift+V`), then accept or reject it. You can undo that.
+
+The Timeline plans the edit. It does not export a video: the next version still comes from your editor or your agent, which reads your comments and your cut with `grin timeline notes ID`. Videos the browser cannot play get a light copy inside GRIN's folder.
 
 ## For AI agents
 

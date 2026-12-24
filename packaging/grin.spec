@@ -14,7 +14,8 @@ for folder, _, files in os.walk(os.path.join(ROOT, "grin")):
 binaries = collect_dynamic_libs("ctranslate2")
 
 a = Analysis([os.path.join(ROOT, 'grin', '__main__.py')], pathex=[ROOT], datas=datas, binaries=binaries,
-             hiddenimports=["grin.ui", "grin.ui.rows", "grin.ui.actions", "grin.ui.mouse", "grin.ui.drawing", "grin.mcp", "grin.run", "faster_whisper"])
+             hiddenimports=["grin.ui", "grin.ui.rows", "grin.ui.actions", "grin.ui.mouse", "grin.ui.drawing", "grin.mcp", "grin.run",
+                            "grin.timeline.command", "grin.timeline.server", "grin.timeline.notes", "faster_whisper"])
 pyz = PYZ(a.pure)
 exe = EXE(pyz, a.scripts, [], exclude_binaries=True, name="grin", console=True, hide_console='hide-early', icon=None)
 coll = COLLECT(exe, a.binaries, a.datas, name="GRIN")

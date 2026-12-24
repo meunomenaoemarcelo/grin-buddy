@@ -9,11 +9,12 @@
 
 [English](README.md) · [Site](https://meunomenaoemarcelo.github.io/grin-buddy/pt.html) · [Ver o vídeo (1 min)](https://meunomenaoemarcelo.github.io/grin-buddy/media/grin-pt.mp4)
 
-O GRIN é um sapinho que fica no canto da tela. Ele faz quatro coisas:
+O GRIN é um sapinho que fica no canto da tela. Ele faz cinco coisas:
 
 - **Vigia os seus exports.** Avisa quando um arquivo estabiliza e mostra o progresso informado por comandos.
 - **Lembra dos seus projetos.** Solte a pasta do projeto no sapo e ela vira um *cartucho*. Quando você ejeta, ele pergunta onde você parou. Na próxima vez, ele te conta.
 - **Transforma a sua fala em marcador.** Assista ao corte, diga "esse plano tá longo" e exporte as notas com os tempos em EDL, XML ou CSV.
+- **Deixa você anotar em cima de um vídeo pronto.** Na *Timeline* você comenta um momento, esboça um corte novo e compara versões. O seu vídeo só é lido.
 - **Dá à sua IA um lugar para falar com você.** Claude Code, Codex ou outro agente pode mostrar o que está fazendo, perguntar antes de continuar e ler as suas notas.
 
 Ele roda no seu computador. Não tem conta, telemetria nem chave de API.
@@ -44,7 +45,7 @@ O `[voice]` instala o reconhecimento de fala, [faster-whisper](https://github.co
 
 Se o terminal não achar o `grin`, use `python -m grin`.
 
-O [ffmpeg](https://ffmpeg.org/download.html) é opcional. Com ele, o GRIN sabe o FPS do vídeo e guarda uma imagem de cada nota.
+O [ffmpeg](https://ffmpeg.org/download.html) é opcional, menos para a Timeline. Com ele, o GRIN sabe o FPS do vídeo e guarda uma imagem de cada nota.
 
 ## O que funciona hoje
 
@@ -55,6 +56,7 @@ Esta é a versão 0.1. Prefiro dizer o que falta a deixar você descobrir.
 | Windows 11 | Feito e testado aqui |
 | macOS e Linux | Escrito para funcionar lá, mas ninguém testou ainda. Sem atalho, arrastar ou notificação |
 | ffmpeg, Blender e scripts, com `grin run` | Andamento em % |
+| Timeline | Testada no Windows 11 com o Chrome. Precisa do ffmpeg 5.1 ou mais novo |
 | Render no Resolve Free 21.1.1 | A pasta vigiada indicou andamento e conclusão de um MP4. O GRIN Watch Renders não conseguiu gravar a porcentagem |
 | Exportação no Premiere Pro 2022 | A pasta vigiada indicou andamento e conclusão de um AVI, sem porcentagem. Fila do Media Encoder sem teste real |
 | Marcadores no Resolve Free 21.1.1 | O EDL importou os dois textos nos quadros 60 e 246 a 24 fps. O GRIN Import Markers não conseguiu ler a revisão |
@@ -145,6 +147,14 @@ grin run --name "Render do título" -- blender -b titulo.blend -s 1 -e 240 -a
 | `notes.md`, `review.json`, `frames/` | Você e a sua IA |
 
 O tempo conta do primeiro quadro do vídeo. Por isso, exporte a timeline inteira.
+
+**Timeline.** Digite `/timeline`, ou rode `grin timeline`, e escolha **Adicionar vídeo**. O GRIN separa o vídeo em blocos: pelas falas, com o `[voice]` instalado, ou pelas cenas, sem ele. Depois você pode:
+
+- Apertar `M` para comentar o quadro que está vendo. `I` e `O` marcam um trecho.
+- Esboçar um corte com o mouse e as teclas padrão do Premiere: mover, aparar, lâmina, velocidade, volume, fusões, texto e lugares reservados.
+- Comparar uma versão nova com a atual (`Shift+V`) e aceitar ou rejeitar. Dá para desfazer.
+
+A Timeline planeja a edição. Ela não exporta vídeo: a próxima versão continua saindo do seu editor ou da sua IA, que lê os comentários e o corte com `grin timeline notes ID`. Vídeos que o navegador não toca ganham uma cópia leve dentro da pasta do GRIN.
 
 ## Para as IAs
 

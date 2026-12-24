@@ -98,23 +98,27 @@ def sentences(words):
         yield start, text.strip()
 
 
-def transcribe(audio):
-    """Yields (seconds into the recording, sentence). The model downloads on the first use, then works offline."""
+def segments(audio, **options):
+    """What was said, from the local model. It downloads on the first use, then works offline."""
     os.environ.setdefault("HF_HUB_DISABLE_TELEMETRY", "1")
     from faster_whisper import WhisperModel
     samples = decode(audio)
     if samples.size < 1600:
-        return
+        return []
     c = store.config()
     how = dict(device=c["whisper_device"], compute_type="int8" if c["whisper_device"] == "cpu" else "default")
     try:    # with the model already here, nothing goes to the network
         model = WhisperModel(c["whisper_model"], local_files_only=True, **how)
     except (OSError, ValueError, RuntimeError):
         model = WhisperModel(c["whisper_model"], **how)
-    segments, _ = model.transcribe(samples, language=c["whisper_language"] or None, vad_filter=True,
-                                   vad_parameters=dict(min_silence_duration_ms=700),
-                                   condition_on_previous_text=False, word_timestamps=True)
-    yield from sentences(w for s in segments for w in s.words or [])
+    return model.transcribe(samples, language=c["whisper_language"] or None, vad_filter=True,
+                            condition_on_previous_text=False, **options)[0]
+
+
+def transcribe(audio):
+    """Yields (seconds into the recording, sentence)."""
+    spoken = segments(audio, vad_parameters=dict(min_silence_duration_ms=700), word_timestamps=True)
+    yield from sentences(w for s in spoken for w in s.words or [])
 
 
 class Review:

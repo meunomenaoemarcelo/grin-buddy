@@ -254,6 +254,7 @@ class Rows:
         if last:
             self.line(t("last_review"), SOFT, t("notes", len(last.get("notes", []))))
             options.append((t("open_notes"), lambda: self.attempt(cartridge.open_path, last["folder"]), TEXT))
+        options.append((t("open_timeline"), lambda: self.command("timeline"), TEXT))
         if not review.has_whisper():
             self.words(t("no_whisper"), AMBER)
         self.buttons(*options)

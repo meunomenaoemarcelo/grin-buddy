@@ -32,10 +32,10 @@ grin-window = "grin.ui:main"
 version = { attr = "grin.__version__" }  # the version lives only in grin/__init__.py
 
 [tool.setuptools]
-packages = ["grin", "grin.adapters", "grin.ui"]
+packages = ["grin", "grin.adapters", "grin.timeline", "grin.ui"]
 
 [tool.setuptools.package-data]
-grin = ["web/*", "resolve/*.lua"]
+grin = ["web/*", "web/timeline/*", "resolve/*.lua"]
 
 [tool.ruff]
 line-length = 120
