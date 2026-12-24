@@ -250,6 +250,8 @@ def comment(folder, data):
         _set_text(c, data)
         if fingerprint(c) != before:
             c["revision"] = uuid.uuid4().hex
+            if not data.get("id"):
+                c["sent"] = c["revision"]
         c["changed"] = now()
         if new:
             items.append(c)
@@ -280,12 +282,14 @@ def _pick(items, tl, data):
         if not c:
             raise ValueError(say("s_no_comment"))
         # The page says which text it was showing, so two windows do not silently replace each other.
-        if "revision" in data and data["revision"] != c.get("revision"):
+        if ("revision" in data and data["revision"] != c.get("revision")) or data.get("was", c["state"]) != c["state"]:
             raise Conflict(say("s_comment_changed"))
         return c, False
     # The page repeats the same key when it does not know whether a comment arrived.
     key = str(data.get("key") or uuid.uuid4().hex)[:40]
     c = next((c for c in items if c.get("key") == key), None)
+    if c and (c["state"] != "open" or c.get("sent") != c.get("revision")):    # changed after it arrived
+        raise Conflict(say("s_comment_changed"))
     return c or dict(id=uuid.uuid4().hex[:12], key=key, file=Path(tl["file"]).name, t=0.0, text="", state="open",
                      version=tl["version"], created=now()), c is None
 
@@ -296,11 +300,11 @@ def _set_time(c, tl, data):
         t = float(data["t"])
         if not 0 <= t <= last:
             raise ValueError(say("s_time"))
-        c["t"] = round(t, 2)
-        c["block"] = (block_at(c["t"], tl["blocks"]) or {}).get("title", "")
+        c["t"] = round(t, 4)
+        c["block"] = (block_at(round(t, 2), tl["blocks"]) or {}).get("title", "")
         c.pop("t_end", None)
     if data.get("t_end") is not None:
-        end = round(float(data["t_end"]), 2)
+        end = round(float(data["t_end"]), 4)
         if not c["t"] < end <= last:
             raise ValueError(say("s_range"))
         c["t_end"] = end
@@ -323,7 +327,7 @@ def _set_text(c, data):
 
 def frame_file(folder, c, t):
     """Version and time are in the name, so a comment moved to another moment never points to the old picture."""
-    return folder / "frames" / f"{c['id']}-{c['version']}-{t:.2f}.jpg"
+    return folder / "frames" / f"{c['id']}-{c['version']}-{t:.4f}.jpg"
 
 
 def _frames(folder, c, new, data):

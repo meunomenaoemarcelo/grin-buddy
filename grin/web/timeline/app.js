@@ -153,12 +153,15 @@ function draw() {
 async function update(c, data) {
   try {
     const revision = ("text" in data && editing?.id === c.id ? editing : c).revision ?? null;
-    const fresh = await api(`/api/video/${tl.id}/comment`, { id: c.id, version: tl.version, revision, ...data });
-    if ("text" in data || data.state === "deleted") { if (editing?.id === c.id) { editing = null; keepEdit(); } }
+    const fresh = await api(`/api/video/${tl.id}/comment`, { id: c.id, version: tl.version, revision, was: c.state, ...data });
     const { notice, ...saved } = fresh;
+    // The person may have written more while this was being sent: that part stays open.
+    const more = "text" in data && editing?.id === c.id && editing.text !== data.text;
+    if (more) editing.revision = saved.revision;
+    else if ("text" in data || data.state === "deleted") { if (editing?.id === c.id) editing = null; }
     if (!saved.t_end) delete c.t_end;
     if (!saved.answer) delete c.answer;
-    Object.assign(c, saved); notify(notice); draw();
+    Object.assign(c, saved); keepEdit(); notify(notice); draw();
     return true;
   } catch (e) {
     notify(tr("not_saved", e.message));
@@ -314,7 +317,7 @@ function aimComment() {
   end = null;
   if (io.a !== null && io.b !== null) {
     const F = fps(), a = sourceTime((io.a + 0.5) / F), b = sourceTime((io.b - 0.5) / F);
-    point = a; if (b > a + 0.015) end = b;  // the last frame of the range, not the one after it
+    point = a; if (b > a + 0.001) end = b;  // the last frame of the range, not the one after it
   } else point = sourceTime(pos);
   mark();
 }
@@ -340,7 +343,7 @@ $("fresh").onsubmit = async e => {
     // The person may already be writing the next one.
     if (text.value === sent) { text.value = ""; text.blur(); } else aimComment();
     draft(); notify(notice || tr("saved")); draw();
-  } catch (err) { if (text.value !== sent) key = null; notify(tr("not_saved", err.message)); }
+  } catch (err) { if (text.value !== sent || err.status === 409) key = null; notify(tr("not_saved", err.message)); }
   saving = $("send").disabled = false;
 };
 const filterList = only => { openOnly = only; $("pending").setAttribute("aria-pressed", only); $("every").setAttribute("aria-pressed", !only); draw(); };

@@ -213,6 +213,34 @@ class Safety(Base):
             self.say(d, id=c["id"], text="Window two", revision=c["revision"])
         self.assertEqual(library.comments(d)[0]["text"], "Window one")
 
+    def test_a_removed_comment_does_not_come_back(self):
+        d = self.fake()
+        c = self.say(d, key="k")
+        self.say(d, id=c["id"], state="deleted", was="open")
+        with self.assertRaises(library.Conflict):
+            self.say(d, id=c["id"], state="resolved", was="open")
+        with self.assertRaises(library.Conflict):
+            self.say(d, key="k")
+        self.say(d, id=c["id"], state="open", was="deleted")    # undo
+        self.say(d, id=c["id"], text="Edited")
+        with self.assertRaises(library.Conflict):
+            self.say(d, key="k")
+        self.assertEqual([c["text"] for c in library.comments(d)], ["Edited"])
+
+    def test_a_repeated_request_is_one_comment(self):
+        d = self.fake()
+        self.say(d, key="k", text="One")
+        self.say(d, key="k", text="One")
+        self.say(d, key="k", text="Two")
+        self.say(d, key="k", text="Three")
+        self.assertEqual([c["text"] for c in library.comments(d)], ["Three"])
+
+    def test_the_frame_in_the_notes_is_the_one_on_screen(self):
+        d = self.fake()
+        self.say(d, t=0.04375, t_end=0.0521)
+        self.assertIn(", frame 1**", self.notes(d))
+        self.assertEqual(library.comments(d)[0]["t_end"], 0.0521)
+
     def test_no_path_comes_from_the_json(self):
         d = self.fake()
         tl = library.timeline(d)
@@ -312,6 +340,20 @@ class Videos(Base):
             add.add(file, "A", quiet)
         self.assertEqual([f.name for f in (library.home() / "a").iterdir()], ["mine.txt"])
 
+    def test_cancel_while_waiting_for_another_window(self):
+        file = self.dir / "a.mp4"
+        make_video(file, [("yellow", 3)])
+        job, real = add.Job("a"), add.prepare
+
+        def then_cancel(*args):
+            done = real(*args)
+            job.stop.set()
+            return done
+        with mock.patch.object(add, "prepare", then_cancel):
+            job.run(file, "A")
+        self.assertEqual(job.info["state"], "canceled")
+        self.assertEqual(library.every(), [])
+
     def test_the_same_version_twice_does_not_touch_the_copy(self):
         one, two = self.dir / "one.mp4", self.dir / "two.mov"
         make_video(one, [("yellow", 3)])
@@ -323,6 +365,10 @@ class Videos(Base):
         with mock.patch.object(add, "light_copy", side_effect=AssertionError("written again")):
             add.new_version(d, two, quiet)
         self.assertEqual(proxy.read_bytes(), before)
+        for size in (3, len(before) // 3):    # a damaged copy is made again
+            proxy.write_bytes(before[:size])
+            add.new_version(d, two, quiet)
+            self.assertTrue(add.whole(proxy, 3))
         self.assertEqual(list(d.glob("making-*")), [])
 
     def test_the_same_video_from_two_windows_is_added_once(self):

@@ -257,6 +257,11 @@ TIMELINE = {
     "edit_old": (
         "This comment changed in another window. It now says: «{0}». Saving replaces it.",
         "Este comentário mudou em outra janela. Agora ele diz: «{0}». Salvar troca o texto."),
+    "cut_other": (
+        "Another window changed this cut. The changes made here were kept.",
+        "Outra janela mudou esta montagem. As mudanças feitas aqui foram guardadas."),
+    "recover": ("Recover", "Recuperar"),
+    "discard": ("Discard", "Descartar"),
     "cut_back": ("Recovered the last changes to the cut.", "Recuperei as últimas mudanças da montagem."),
     "draft_back": ("Recovered the comment you had not saved.", "Recuperei o comentário que você não tinha salvado."),
     "draft_old": (" It was about another version: check the time.", " Era de outra versão: confira o ponto."),

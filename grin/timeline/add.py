@@ -123,10 +123,21 @@ def light_copy(video, target, seconds, step):
     raise ValueError(say("a_copy_failed"))
 
 
+def whole(proxy, seconds):
+    """Is the copy there, and does it open up to the end?"""
+    if not proxy.is_file():
+        return False
+    try:
+        inspect(proxy)
+    except ValueError:
+        return False
+    return library.grab(proxy, max(0, seconds - 1)) is not None
+
+
 def whole_copy(video, folder, version, seconds, step):
     """The copy only gets its final name when it is complete: one that a version already uses is never written again."""
     proxy = folder / f"proxy-{version}.mp4"
-    if not proxy.is_file():
+    if not whole(proxy, seconds):
         part = folder / f"making-{uuid.uuid4().hex}.mp4"
         try:
             light_copy(video, part, seconds, step)
@@ -276,6 +287,7 @@ def add(video, title, step, blocks=None):
         with store.locked(library.home() / "adding", wait=10):
             if there := already(version):    # another window added the same video meanwhile
                 return there, say("a_there")
+            step(say("a_check"))    # last chance to cancel: the wait above can be long
             library.install(folder, tl)
         done = True
         return folder.name, message
@@ -311,6 +323,7 @@ def new_version(folder, video, step, blocks=None):
     if video in {Path(f).resolve() for f in (tl["file"], tl.get("proxy")) if f}:
         raise ValueError(say("s_same_file", video.name))
     new, message = prepare(folder, video, tl["title"], version, step, blocks)
+    step(say("a_check"))
     library.install(folder, new)
     return message
 

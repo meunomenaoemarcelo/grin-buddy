@@ -4,7 +4,7 @@ import hashlib
 import json
 import unittest
 
-from grin.timeline import add, library, server
+from grin.timeline import add, cuts, library, server
 from test_timeline import FFMPEG, Base, blocks, make_video, quiet
 
 try:
@@ -36,7 +36,8 @@ class Page(Base):
         self.errors = []
         self.page.on("pageerror", lambda e: self.errors.append(str(e)))
         # The page's own rules block eval strings, so wait on what is drawn and saved, like a person would.
-        self.page.goto(page.page("x"))
+        self.address = page.page("x")
+        self.page.goto(self.address)
         self.page.wait_for_selector(".clip >> nth=5")
 
     def tearDown(self):
@@ -149,6 +150,77 @@ class Page(Base):
         page.reload()
         page.unroute("**/cut")
         self.until([(0, 96, "One"), (96, 96, "Three")])
+
+    def test_the_last_change_survives_a_slow_request(self):
+        page, first = self.page, []
+
+        def hold(route):
+            if first:
+                return route.abort()
+            first.append(route)
+        page.route("**/cut", hold)
+        page.evaluate("change(() => onTrack('V1')[0].db = -6)")
+        while not first:
+            page.wait_for_timeout(50)
+        page.evaluate("change(() => onTrack('V1')[1].db = -9)")
+        body = json.loads(first[0].request.post_data)
+        cuts.save(self.folder, body)    # it reaches the server, but the page closes before the answer
+        page.goto("about:blank")
+        page.unroute("**/cut")
+        page.goto(self.address)
+        self.levels([-6, -9, 0])
+
+    def test_two_windows_and_one_cut(self):
+        page = self.page
+        page.route("**/cut", lambda route: route.abort())
+        page.evaluate("change(() => onTrack('V1')[0].db = -6)")
+        cut = cuts.load(self.folder, library.timeline(self.folder))
+        cut["clips"][0]["db"] = -12
+        cuts.save(self.folder, dict(cut, version=library.timeline(self.folder)["version"]))
+        page.goto("about:blank")
+        page.unroute("**/cut")
+        page.goto(self.address)
+        page.click("#notice >> text=Recover")
+        self.levels([-6, 0, 0])
+
+    def levels(self, wanted):
+        for _ in range(100):
+            clips = [c for c in (self.saved() or dict(clips=[]))["clips"] if c["track"] == "V1"]
+            got = [c["db"] for c in sorted(clips, key=lambda c: c["start"])]
+            if got == wanted:
+                return
+            self.page.wait_for_timeout(50)
+        self.fail(f"levels {got}")
+
+    def test_writing_while_an_edit_is_sent(self):
+        page = self.page
+        page.keyboard.press("m")
+        page.keyboard.type("Before")
+        page.keyboard.press("Enter")
+        page.click(".comment >> text=Edit")
+        page.route("**/comment", lambda route: (page.wait_for_timeout(500), route.continue_()))
+        page.fill(".comment textarea", "Sent")
+        page.keyboard.press("Enter")
+        page.fill(".comment textarea", "Sent and more")
+        for _ in range(100):
+            if library.comments(self.folder)[0]["text"] == "Sent":
+                break
+            page.wait_for_timeout(50)
+        page.wait_for_timeout(300)
+        self.assertEqual(page.input_value(".comment textarea"), "Sent and more")
+        page.focus(".comment textarea")
+        page.keyboard.press("Enter")
+        page.wait_for_selector(".comment .txt >> text=Sent and more")
+
+    def test_speed_with_the_sound_cut_elsewhere(self):
+        page = self.page
+        page.evaluate("change(() => split(onTrack('A1')[0], 48, new Map()))")
+        page.evaluate("setSpeed(seq().clips, .5)")
+        self.until([(0, 192, "One"), (192, 192, "Two"), (384, 192, "Three")])
+        self.until([(0, 96, "One"), (96, 96, "One"), (192, 192, "Two"), (384, 192, "Three")], "A1")
+        page.evaluate("setSpeed(seq().clips, 1)")
+        self.until([(0, 96, "One"), (96, 96, "Two"), (192, 96, "Three")])
+        self.until([(0, 48, "One"), (48, 48, "One"), (96, 96, "Two"), (192, 96, "Three")], "A1")
 
     def test_two_windows_and_one_comment(self):
         page = self.page

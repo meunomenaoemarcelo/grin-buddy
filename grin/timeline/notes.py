@@ -47,7 +47,7 @@ def export(folder, tl, items):
 
 def one(folder, tl, c, pending):
     if c["version"] == tl["version"]:
-        where = quoted((library.block_at(c["t"], tl["blocks"]) or {}).get("title", ""))
+        where = quoted((library.block_at(round(c["t"], 2), tl["blocks"]) or {}).get("title", ""))
     else:
         where = f"{quoted(c.get('block') or '?')}; time from another version: {c.get('file') or c['version']}"
     when = exact(c["t"]) + (f" to {exact(c['t_end'])}" if c.get("t_end") else "")
